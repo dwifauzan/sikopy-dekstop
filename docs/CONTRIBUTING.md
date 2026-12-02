@@ -15,7 +15,7 @@ chore: bump Avalonia to 12.1.5
 ### C#
 - Follow standard .NET naming: `PascalCase` for types, methods and properties, `_camelCase` for private fields, `camelCase` for locals and parameters.
 - One public type per file, with the file named after the type.
-- Use file-scoped namespaces (`namespace SIKOPY.Fitur.Etalase;`). The namespace matches the folder: `SIKOPY.Fitur.<NamaFitur>` or `SIKOPY.Umum`.
+- Use file-scoped namespaces (`namespace SIKOPY.ViewModels.Etalase;`). The namespace matches the folder: `SIKOPY.<Layer>.<Fitur>`, e.g. `SIKOPY.Database.Etalase`.
 - Nullable reference types are **enabled**. Don't silence warnings with `!` unless you're certain.
 - Use `async`/`await` for I/O and never block with `.Result` / `.Wait()` on the UI thread.
 

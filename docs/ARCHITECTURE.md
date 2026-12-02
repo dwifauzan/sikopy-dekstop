@@ -49,9 +49,14 @@ Inside `SIKOPY/`:
 
 | Folder / file | What's inside |
 |---|---|
-| `Fitur/<NamaFitur>/` | Everything for one feature: the screen (`XxxView.axaml`), its ViewModel, its repository (SQL) and its data classes. Folders: Autentikasi, Utama, Dashboard, BahanBaku, BatchRoasting, Etalase, Riwayat, Pengguna |
-| `Umum/` | Code shared by all features: DB connection, error messages, `ViewModelBase`, password hashing, input behaviors |
-| `GlobalUsings.cs` | Opens every feature namespace so features can use each other's types |
+| `Views/<Fitur>/` | The screens (what the user sees) |
+| `ViewModels/<Fitur>/` | The data and actions behind each screen |
+| `Models/<Fitur>/` | Plain data classes |
+| `Database/<Fitur>/` | Repositories (SQL). Shared DB code sits directly in `Database/` |
+| `Helpers/`, `Behaviors/` | Password hashing, number parsing, input filters |
+| `GlobalUsings.cs` | Opens every namespace so files can use each other's types |
+
+`<Fitur>` is one of: Autentikasi, Utama, Dashboard, BahanBaku, BatchRoasting, Etalase, Riwayat, Pengguna.
 | `Assets/` | Images and icons |
 | `App.axaml` + `App.axaml.cs` | App-wide settings (theme) and the code that opens the first screen |
 | `ViewLocator.cs` | A helper that finds the right screen for a ViewModel (explained in [section 4](#4-viewlocator-how-the-app-finds-the-right-screen)) |
@@ -102,17 +107,17 @@ Think of a **restaurant**:
 
 | MVVM part | Restaurant | In SIKOPY |
 |---|---|---|
-| **View** | The dining room and menu: what the customer **sees** | `XxxView.axaml` files in `Fitur/<NamaFitur>/` |
-| **ViewModel** | The waiter: takes requests, brings back results | `XxxViewModel.cs` files in `Fitur/<NamaFitur>/` |
-| **Model** | The kitchen and ingredients: the real data | Data classes and repositories (SQL) in the same feature folder |
+| **View** | The dining room and menu: what the customer **sees** | `.axaml` files in `Views/<Fitur>/` |
+| **ViewModel** | The waiter: takes requests, brings back results | C# classes in `ViewModels/<Fitur>/` |
+| **Model** | The kitchen and ingredients: the real data | Data classes in `Models/<Fitur>/` and repositories (SQL) in `Database/<Fitur>/` |
 
 The customer never walks into the kitchen, and the kitchen doesn't care what the dining room looks like. Each part does one job.
 
 ### Every screen comes as a pair
 
 ```
-Fitur/Profil/ProfileView.axaml      ← what the screen looks like
-Fitur/Profil/ProfileViewModel.cs    ← the data and buttons' actions for that screen
+Views/Profil/ProfileView.axaml        ← what the screen looks like
+ViewModels/Profil/ProfileViewModel.cs ← the data and buttons' actions for that screen
 ```
 
 ### A ViewModel, explained line by line
@@ -165,8 +170,8 @@ public partial class ProfileViewModel : ViewModelBase
 It answers **by looking at the name**. It swaps the word `ViewModel` for `View`:
 
 ```
-SIKOPY.Fitur.Profil.ProfileViewModel   →   SIKOPY.Fitur.Profil.ProfileView
-                           ^^^^^^^^^                                ^^^^
+SIKOPY.ViewModels.Profil.ProfileViewModel   →   SIKOPY.Views.Profil.ProfileView
+       ^^^^^^^^^               ^^^^^^^^^                ^^^^^             ^^^^
 ```
 
 It's like a **name tag system**: if the names match, it finds the screen; if not, it can't.
@@ -176,9 +181,9 @@ That means names **must** follow these rules:
 | ✅ Works | ❌ Breaks |
 |---|---|
 | `ProfileViewModel` + `ProfileView` | `ProfileViewModel` + `ProfilePage` |
-| `Fitur/Akun/AccountViewModel` + `Fitur/Akun/AccountView` (same folder, same namespace) | Putting them in different folders or namespaces |
+| `ViewModels/Akun/AccountViewModel` + `Views/Akun/AccountView` | Different subfolders, e.g. `ViewModels/Akun/` + `Views/Profil/` |
 
-**If you see the text `Not Found: SIKOPY.Fitur.Xxx.SomethingView` in the app**, the names or folders don't match. Check the spelling.
+**If you see the text `Not Found: SIKOPY.Views.Xxx.SomethingView` in the app**, the names or folders don't match. Check the spelling.
 
 > ⚠️ **Note for later (release builds):** ViewLocator finds screens by name while the app is running. When building a final release for iOS, Android or Browser, the build tool may remove code it thinks is unused, and it might remove your screens. If a release build shows `Not Found` but Debug works, this is why. The fix is to list each ViewModel → View pair in `ViewLocator.cs` by hand instead of matching names.
 

@@ -1,11 +1,34 @@
-// Semua namespace fitur dibuka di sini supaya fitur bisa saling memakai tipe
-// (mis. Dashboard memakai SaleSummary dari Etalase) tanpa menulis using di tiap file.
-global using SIKOPY.Fitur.Autentikasi;
-global using SIKOPY.Fitur.BahanBaku;
-global using SIKOPY.Fitur.BatchRoasting;
-global using SIKOPY.Fitur.Dashboard;
-global using SIKOPY.Fitur.Etalase;
-global using SIKOPY.Fitur.Pengguna;
-global using SIKOPY.Fitur.Riwayat;
-global using SIKOPY.Fitur.Utama;
-global using SIKOPY.Umum;
+// Semua namespace (layer + subfolder fitur) dibuka di sini supaya file bisa saling memakai tipe
+// (mis. ViewModels/Dashboard memakai SaleSummary dari Models/Etalase) tanpa menulis using di tiap file.
+global using SIKOPY.Behaviors;
+global using SIKOPY.Database;
+global using SIKOPY.Database.Autentikasi;
+global using SIKOPY.Database.BahanBaku;
+global using SIKOPY.Database.BatchRoasting;
+global using SIKOPY.Database.Dashboard;
+global using SIKOPY.Database.Etalase;
+global using SIKOPY.Database.Pengguna;
+global using SIKOPY.Helpers;
+global using SIKOPY.Models.Autentikasi;
+global using SIKOPY.Models.BahanBaku;
+global using SIKOPY.Models.BatchRoasting;
+global using SIKOPY.Models.Dashboard;
+global using SIKOPY.Models.Etalase;
+global using SIKOPY.Models.Riwayat;
+global using SIKOPY.ViewModels;
+global using SIKOPY.ViewModels.Autentikasi;
+global using SIKOPY.ViewModels.BahanBaku;
+global using SIKOPY.ViewModels.BatchRoasting;
+global using SIKOPY.ViewModels.Dashboard;
+global using SIKOPY.ViewModels.Etalase;
+global using SIKOPY.ViewModels.Pengguna;
+global using SIKOPY.ViewModels.Riwayat;
+global using SIKOPY.ViewModels.Utama;
+global using SIKOPY.Views.Autentikasi;
+global using SIKOPY.Views.BahanBaku;
+global using SIKOPY.Views.BatchRoasting;
+global using SIKOPY.Views.Dashboard;
+global using SIKOPY.Views.Etalase;
+global using SIKOPY.Views.Pengguna;
+global using SIKOPY.Views.Riwayat;
+global using SIKOPY.Views.Utama;

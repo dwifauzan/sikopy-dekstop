@@ -152,18 +152,15 @@ Prices are stored **per gram** (`harga_per_gram`). The screens show and accept p
 ```
 SIKOPY/
 ├── SIKOPY/                     # Shared app: almost all work happens here
-│   ├── Fitur/                  # One folder per feature: View + ViewModel + Repository + models
-│   │   ├── Autentikasi/            login, register, forgot password (AuthRepository)
-│   │   ├── Utama/                  main window, sidebar, navigation (MainViewModel)
-│   │   ├── Dashboard/              dashboard numbers
-│   │   ├── BahanBaku/              green beans, roast bean prices (RawMaterialRepository)
-│   │   ├── BatchRoasting/          batches, roast bean products (RoastingRepository)
-│   │   ├── Etalase/                shop, cart, checkout, sales list (SalesRepository)
-│   │   ├── Riwayat/                stock history + sales history
-│   │   └── Pengguna/               user management, admin only (UserRepository)
-│   ├── Umum/                   # Shared: DB connection, error messages, PasswordHasher,
-│   │                           #   ViewModelBase, input behaviors, NumberInput
-│   ├── GlobalUsings.cs         # Opens every feature namespace, so features can use each other's types
+│   ├── Views/<Fitur>/          # .axaml screens; XxxView pairs with XxxViewModel
+│   ├── ViewModels/<Fitur>/     # One ViewModel per screen (CommunityToolkit.Mvvm)
+│   │                           #   ViewModelBase.cs sits directly in ViewModels/
+│   ├── Models/<Fitur>/         # Plain data classes (+ display text helpers)
+│   ├── Database/<Fitur>/       # SQL access (Npgsql), one repository per feature
+│   │                           #   connection factory + error messages sit directly in Database/
+│   ├── Helpers/                # PasswordHasher (PBKDF2), NumberInput
+│   ├── Behaviors/              # Input filters (numbers only, etc.)
+│   ├── GlobalUsings.cs         # Opens every namespace, so files can use each other's types
 │   └── Styles/Icons.axaml      # Sidebar and button icons
 ├── SIKOPY.Desktop/             # Desktop launcher + database.local.json
 ├── SIKOPY.Android/ .iOS/ .Browser/   # Other launchers (thin)
@@ -175,8 +172,14 @@ SIKOPY/
 Every file has an Indonesian doc comment (`/// <summary>` in C#, `<!-- -->` at the top of
 each `.axaml`) that explains what it does and why.
 
-**Navigation** lives in `Fitur/Utama/MainViewModel.cs`. Its `ShowXxx()` methods
-switch pages, and they check the role before doing so. `Fitur/Utama/MainView.axaml` is
+Each layer folder has the same feature subfolders: `Autentikasi`, `Utama` (main window,
+sidebar, navigation), `Dashboard`, `BahanBaku`, `BatchRoasting`, `Etalase`, `Riwayat`,
+`Pengguna`. A feature only has the subfolders it needs (e.g. `Riwayat` has no repository; it
+uses `Database/Etalase/SalesRepository`). The namespace always matches the folder, e.g.
+`SIKOPY.ViewModels.Etalase`.
+
+**Navigation** lives in `ViewModels/Utama/MainViewModel.cs`. Its `ShowXxx()` methods
+switch pages, and they check the role before doing so. `Views/Utama/MainView.axaml` is
 the sidebar. Hiding a menu item in the sidebar is not enough: every page must also be
 guarded in `MainViewModel`.
 
@@ -191,10 +194,10 @@ guarded in `MainViewModel`.
 | Avalonia DevTools | Press **F12** in a Debug build |
 
 **Adding a screen:**
-1. Create a folder `Fitur/<NamaFitur>/` with `XxxViewModel` and `XxxView.axaml` in the
-   namespace `SIKOPY.Fitur.<NamaFitur>`. `ViewLocator` pairs them by name, so both must be
-   in the same folder and namespace. Add `global using SIKOPY.Fitur.<NamaFitur>;` to
-   `GlobalUsings.cs`.
+1. Create `ViewModels/<Fitur>/XxxViewModel.cs` (namespace `SIKOPY.ViewModels.<Fitur>`) and
+   `Views/<Fitur>/XxxView.axaml` (namespace `SIKOPY.Views.<Fitur>`). `ViewLocator` pairs them
+   by name, so the feature subfolder must be spelled the same in both. Add any new namespace
+   to `GlobalUsings.cs`.
 2. Add a property and a `ShowXxx()` method in `MainViewModel`, with a role check.
 3. Add the sidebar item in `MainView.axaml`.
 

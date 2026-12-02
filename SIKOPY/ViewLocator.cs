@@ -8,9 +8,9 @@ namespace SIKOPY;
 /// <summary>
 /// Pencari tampilan (View) untuk sebuah ViewModel.
 /// Tujuan: halaman cukup diganti lewat ViewModel; tampilan dicari otomatis dengan mengganti
-/// kata "ViewModel" menjadi "View" pada nama lengkap kelas, mis.
-/// SIKOPY.Fitur.Etalase.ShopWindowViewModel -> SIKOPY.Fitur.Etalase.ShopWindowView. Karena itu
-/// View dan ViewModel harus berada di namespace (folder) yang sama.
+/// SEMUA kata "ViewModel" menjadi "View" pada nama lengkap kelas, mis.
+/// SIKOPY.ViewModels.Etalase.ShopWindowViewModel -> SIKOPY.Views.Etalase.ShopWindowView. Karena itu
+/// View harus berada di subfolder fitur yang sama namanya di Views/ seperti ViewModel-nya di ViewModels/.
 /// </summary>
 [RequiresUnreferencedCode(
     "Default implementation of ViewLocator involves reflection which may be trimmed away.",
