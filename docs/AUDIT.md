@@ -43,7 +43,7 @@ problem is how the app logs in to the database.
 
 ### 2. The sales total in Riwayat is wrong after 200 sales
 
-`SIKOPY/ViewModels/HistoryViewModel.cs:62-70`, `SIKOPY/Database/SalesRepository.cs:189`
+`SIKOPY/Fitur/Riwayat/HistoryViewModel.cs`, `SIKOPY/Fitur/Etalase/SalesRepository.cs`
 
 - **What this is:** The Penjualan tab shows "N penjualan · Rp total".
 - **Problem:** `GetSalesAsync` returns only the 200 newest sales, and the total adds
@@ -56,7 +56,7 @@ problem is how the app logs in to the database.
 
 ### 3. The cart stays after logout
 
-`SIKOPY/ViewModels/MainViewModel.cs:136-140`
+`SIKOPY/Fitur/Utama/MainViewModel.cs`
 
 - **What this is:** `Logout` clears the logged-in user but not `Shop.CartItems`.
 - **Problem:** Customer A fills the cart and logs out. Customer B logs in on the same
@@ -68,7 +68,7 @@ problem is how the app logs in to the database.
 
 ### 4. A green bean that a batch used can't be removed or hidden
 
-`SIKOPY/Views/RawMaterialsView.axaml:376-378` and `:801`
+`SIKOPY/Fitur/BahanBaku/RawMaterialsView.axaml`
 
 - **What this is:** This is left over from the earlier docs review.
 - **Problem:** **Hapus permanen** refuses the bean, and **Nonaktifkan** is commented
@@ -95,7 +95,7 @@ problem is how the app logs in to the database.
 
 ### 6. Dead code and a home-made copy of a library class in the shop view model
 
-`SIKOPY/ViewModels/ShopWindowViewModel.cs`
+`SIKOPY/Fitur/Etalase/ShopWindowViewModel.cs`
 
 - **What this is:** Several pieces exist that nothing uses or that the toolkit
   already provides:
@@ -119,8 +119,8 @@ problem is how the app logs in to the database.
 
 ### 7. The same helper exists twice
 
-`SIKOPY/Database/RawMaterialRepository.cs` `Nullable(...)` and
-`SIKOPY/Database/RoastingRepository.cs` `Typed(...)`
+`SIKOPY/Fitur/BahanBaku/RawMaterialRepository.cs` `Nullable(...)` and
+`SIKOPY/Fitur/BatchRoasting/RoastingRepository.cs` `Typed(...)`
 
 - **What this is:** Both make a typed SQL parameter that can be NULL.
 - **Problem:** They are the same code. `SalesRepository` already uses

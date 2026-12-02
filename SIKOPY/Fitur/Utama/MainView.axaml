@@ -1,0 +1,143 @@
+<!--
+     Kerangka setelah login: sidebar menu (sesuai peran) dan area halaman yang sedang dibuka.
+     Logika: MainViewModel.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SIKOPY.Fitur.Utama"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
+             x:Class="SIKOPY.Fitur.Utama.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="#F4F1EB">
+    <Design.DataContext>
+        <!-- Hanya untuk pratinjau di IDE. DataContext saat aplikasi berjalan
+             diisi lewat kode (lihat App.axaml.cs). -->
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.navItem">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="#183B32" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style Selector="Border.navItem:pointerover">
+            <Setter Property="Background" Value="#20483C" />
+        </Style>
+        <Style Selector="Border.navItem.active, Border.navItem.active:pointerover">
+            <Setter Property="Background" Value="#2D614E" />
+        </Style>
+        <Style Selector="Border.navItem PathIcon">
+            <Setter Property="Width" Value="19" />
+            <Setter Property="Height" Value="19" />
+            <Setter Property="Foreground" Value="#ABC5B4" />
+        </Style>
+        <Style Selector="Border.navItem TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="#D4E1D7" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.navItem.active PathIcon">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Border.navItem.active TextBlock">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="Auto,*">
+        <!-- ===== Sidebar ===== -->
+        <Border Grid.Column="0" Width="248" Background="#183B32" Padding="20,30,20,0"
+                IsVisible="{Binding IsAuthenticated}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Background="#E7D9BF" CornerRadius="11" Width="42" Height="42">
+                            <PathIcon Data="{StaticResource IconCoffee}" Width="22" Height="22"
+                                      Foreground="#183B32" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="SIKOPI" Foreground="White" FontSize="15"
+                                       FontWeight="Bold" LetterSpacing="0.4" />
+                            <TextBlock Text="Roastery" Foreground="#B9CFC1" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Margin="0,56,0,14" Text="MENU" Foreground="#95B4A2"
+                               FontSize="11" FontWeight="Bold" LetterSpacing="1.5" />
+
+                    <!-- Menu khusus staf disembunyikan dari pelanggan (IsStaff); Pengguna hanya untuk admin (IsAdmin). -->
+                    <Border Classes="navItem" Classes.active="{Binding IsDashboardPage}"
+                            IsVisible="{Binding IsStaff}" Tapped="NavDashboard_Tapped">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <PathIcon Data="{StaticResource IconDashboard}" />
+                            <TextBlock Text="Dashboard" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="navItem" Classes.active="{Binding IsRawMaterialsPage}"
+                            IsVisible="{Binding IsStaff}" Tapped="NavRawMaterials_Tapped">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <PathIcon Data="{StaticResource IconPackage}" />
+                            <TextBlock Text="Bahan Baku" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="navItem" Classes.active="{Binding IsRoastingPage}"
+                            IsVisible="{Binding IsStaff}" Tapped="NavRoasting_Tapped">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <PathIcon Data="{StaticResource IconFlame}" />
+                            <TextBlock Text="Batch Roasting" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="navItem" Classes.active="{Binding IsShopPage}" Tapped="NavShop_Tapped">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <PathIcon Data="{StaticResource IconStore}" />
+                            <TextBlock Text="Etalase" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="navItem" Classes.active="{Binding IsHistoryPage}"
+                            IsVisible="{Binding IsStaff}" Tapped="NavHistory_Tapped">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <PathIcon Data="{StaticResource IconHistory}" />
+                            <TextBlock Text="Riwayat" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="navItem" Classes.active="{Binding IsUsersPage}"
+                            IsVisible="{Binding IsAdmin}" Tapped="NavUsers_Tapped">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <PathIcon Data="{StaticResource IconUsers}" />
+                            <TextBlock Text="Pengguna" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Akun yang login (menempel di bawah) -->
+                <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
+                    <Border Height="1" Background="#416555" />
+                    <Grid ColumnDefinitions="*,Auto" Height="68">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Background="#E7D9BF" CornerRadius="19" Width="38" Height="38">
+                            <TextBlock Text="{Binding CurrentUserInitial}" Foreground="#183B32"
+                                       FontSize="15" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{Binding CurrentUserName}" Foreground="White" FontSize="13" />
+                            <TextBlock Text="{Binding CurrentUserRole}" Foreground="#A9C5B2" FontSize="11" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Keluar" VerticalAlignment="Center"
+                            Background="Transparent" Foreground="#D4E1D7" FontSize="12"
+                            Command="{Binding LogoutCommand}" />
+                    </Grid>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Halaman yang sedang tampil ===== -->
+        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
+    </Grid>
+</UserControl>

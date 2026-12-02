@@ -1,9 +1,13 @@
+<!--
+     Pengaturan aplikasi: tema terang, gaya global (warna, tombol, input) dan ikon. Berlaku
+     untuk semua halaman.
+-->
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:SIKOPY"
              x:Class="SIKOPY.App"
              RequestedThemeVariant="Light">
-             <!-- The SIKOPI design only defines light colors, so the app stays in the light theme. -->
+             <!-- Desain SIKOPI hanya punya warna terang, jadi aplikasi selalu memakai tema terang. -->
 
     <Application.DataTemplates>
         <local:ViewLocator />
@@ -20,7 +24,7 @@
     <Application.Styles>
         <FluentTheme />
 
-        <!-- ===== Text ===== -->
+        <!-- ===== Teks ===== -->
         <Style Selector="TextBlock.tableHeader">
             <Setter Property="Foreground" Value="#718279" />
             <Setter Property="FontSize" Value="11" />
@@ -40,7 +44,7 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
-        <!-- ===== Primary button (dark green) ===== -->
+        <!-- ===== Tombol utama (hijau tua) ===== -->
         <Style Selector="Button.primary">
             <Setter Property="Background" Value="#1F5A49" />
             <Setter Property="Foreground" Value="White" />
@@ -63,7 +67,7 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
 
-        <!-- ===== Danger button ===== -->
+        <!-- ===== Tombol bahaya (merah) ===== -->
         <Style Selector="Button.danger">
             <Setter Property="Background" Value="#C63D34" />
             <Setter Property="Foreground" Value="White" />
@@ -82,7 +86,7 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
 
-        <!-- ===== Secondary button (outlined) ===== -->
+        <!-- ===== Tombol sekunder (bergaris) ===== -->
         <Style Selector="Button.secondary">
             <Setter Property="Background" Value="White" />
             <Setter Property="Foreground" Value="#183B32" />
@@ -104,7 +108,7 @@
             <Setter Property="Foreground" Value="#183B32" />
         </Style>
 
-        <!-- ===== Small square icon button (row actions) ===== -->
+        <!-- ===== Tombol ikon kecil (aksi baris) ===== -->
         <Style Selector="Button.iconAction">
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="28" />
@@ -124,7 +128,7 @@
             <Setter Property="Foreground" Value="#183B32" />
         </Style>
 
-        <!-- ===== Form inputs ===== -->
+        <!-- ===== Isian form ===== -->
         <Style Selector="TextBox.field">
             <Setter Property="Height" Value="40" />
             <Setter Property="FontSize" Value="13" />
