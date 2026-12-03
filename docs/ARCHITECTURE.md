@@ -1,126 +1,126 @@
-# Architecture
+# Arsitektur
 
-This document explains **how SIKOPY is built** and **where your code should go**.
-It's written for beginners. You don't need any Avalonia or MVVM experience to follow it.
+Dokumen ini menjelaskan **bagaimana SIKOPY dibangun** dan **di mana kode-mu harus diletakkan**.
+Ditulis untuk pemula. Kamu tidak perlu pengalaman Avalonia atau MVVM untuk mengikutinya.
 
 ---
 
-## Words you'll see
+## Istilah yang akan kamu temui
 
-You can come back to this list whenever you get stuck on a word.
+Kembali ke daftar ini kapan pun kamu bingung dengan sebuah istilah.
 
-| Word | Simple meaning |
+| Istilah | Arti sederhana |
 |---|---|
-| **Project** | A folder with a `.csproj` file. It builds into one program or library. |
-| **Solution** | A group of projects that belong together (`SIKOPY.sln`). |
-| **Avalonia** | The library we use to draw buttons, text, windows and so on, on every platform. |
-| **`.axaml` file** | A file that describes what a screen **looks like** (written in XML, similar to HTML). |
-| **`.axaml.cs` file** | The C# file that belongs to that `.axaml` file ("code-behind"). |
-| **View** | A screen, or part of a screen, that the user **sees**. |
-| **ViewModel** | A C# class that holds the **data and actions** for a View. |
-| **Binding** | A "live connection" between something on screen and a property in the ViewModel. |
-| **Package** | A ready-made library downloaded from the internet (NuGet), like Avalonia itself. |
+| **Project** | Folder berisi file `.csproj`. Di-build menjadi satu program atau library. |
+| **Solution** | Kumpulan project yang saling terkait (`SIKOPY.sln`). |
+| **Avalonia** | Library yang dipakai untuk menggambar tombol, teks, jendela, dan lain-lain di semua platform. |
+| **File `.axaml`** | File yang menggambarkan **tampilan** sebuah layar (ditulis dalam XML, mirip HTML). |
+| **File `.axaml.cs`** | File C# pasangan file `.axaml` itu ("code-behind"). |
+| **View** | Layar, atau bagian layar, yang **dilihat** pengguna. |
+| **ViewModel** | Kelas C# yang menyimpan **data dan aksi** untuk sebuah View. |
+| **Binding** | "Sambungan langsung" antara sesuatu di layar dan sebuah properti di ViewModel. |
+| **Package** | Library siap pakai yang diunduh dari internet (NuGet), seperti Avalonia sendiri. |
 
 ---
 
-## 1. The big picture: one app, four launchers
+## 1. Gambaran besar: satu aplikasi, empat peluncur
 
-SIKOPY runs on **Desktop, Android, iOS and Browser**, but we write the app **only once**.
+SIKOPY berjalan di **Desktop, Android, iOS dan Browser**, tapi aplikasinya **hanya ditulis sekali**.
 
-Think of it like a **game cartridge with four different consoles**:
-- The **cartridge** (`SIKOPY/`) holds the whole game: all screens, logic and images.
-- Each **console** (`SIKOPY.Desktop`, `SIKOPY.Android`, `SIKOPY.iOS`, `SIKOPY.Browser`) only knows how to **start** the cartridge on its own device.
+Bayangkan seperti **satu kaset game dengan empat konsol berbeda**:
+- **Kaset** (`SIKOPY/`) berisi seluruh game: semua layar, logika dan gambar.
+- Setiap **konsol** (`SIKOPY.Desktop`, `SIKOPY.Android`, `SIKOPY.iOS`, `SIKOPY.Browser`) hanya tahu cara **menyalakan** kaset itu di perangkatnya sendiri.
 
 ```
                 ┌──────────────────────────────┐
-                │           SIKOPY             │  ← THE APP (screens, logic, images)
-                │     you work here 99%        │
+                │           SIKOPY             │  ← APLIKASINYA (layar, logika, gambar)
+                │    99% kerja ada di sini     │
                 └──────────────▲───────────────┘
-                               │ all four use it
+                               │ dipakai keempatnya
         ┌───────────────┬──────┴────────┬────────────────┐
  SIKOPY.Desktop   SIKOPY.Android   SIKOPY.iOS     SIKOPY.Browser
- (Windows/Mac/    (phones and      (iPhone/       (runs inside
-  Linux)           tablets)          iPad)          a web page)
+ (Windows/Mac/    (HP dan          (iPhone/       (berjalan di
+  Linux)           tablet)           iPad)          halaman web)
 ```
 
-**Rule #1:** write features in **`SIKOPY/`**. The four launcher projects are tiny and you'll rarely touch them.
+**Aturan #1:** tulis fitur di **`SIKOPY/`**. Keempat project peluncur sangat kecil dan jarang perlu disentuh.
 
-Inside `SIKOPY/`:
+Isi `SIKOPY/`:
 
-| Folder / file | What's inside |
+| Folder / file | Isinya |
 |---|---|
-| `Views/<Fitur>/` | The screens (what the user sees) |
-| `ViewModels/<Fitur>/` | The data and actions behind each screen |
-| `Models/<Fitur>/` | Plain data classes |
-| `Database/<Fitur>/` | Repositories (SQL). Shared DB code sits directly in `Database/` |
-| `Helpers/`, `Behaviors/` | Password hashing, number parsing, input filters |
-| `GlobalUsings.cs` | Opens every namespace so files can use each other's types |
+| `Views/<Fitur>/` | Layar (yang dilihat pengguna) |
+| `ViewModels/<Fitur>/` | Data dan aksi di balik setiap layar |
+| `Models/<Fitur>/` | Kelas data sederhana |
+| `Database/<Fitur>/` | Repository (SQL). Kode DB bersama ada langsung di `Database/` |
+| `Helpers/`, `Behaviors/` | Hash password, membaca angka, penyaring input |
+| `GlobalUsings.cs` | Membuka semua namespace supaya file bisa saling memakai tipe |
+| `Assets/` | Gambar dan ikon |
+| `App.axaml` + `App.axaml.cs` | Pengaturan seluruh aplikasi (tema) dan kode yang membuka layar pertama |
+| `ViewLocator.cs` | Pembantu yang mencari layar yang tepat untuk sebuah ViewModel (dijelaskan di [bagian 4](#4-viewlocator-cara-aplikasi-menemukan-layar-yang-tepat)) |
 
-`<Fitur>` is one of: Autentikasi, Utama, Dashboard, BahanBaku, BatchRoasting, Etalase, Riwayat, Pengguna.
-| `Assets/` | Images and icons |
-| `App.axaml` + `App.axaml.cs` | App-wide settings (theme) and the code that opens the first screen |
-| `ViewLocator.cs` | A helper that finds the right screen for a ViewModel (explained in [section 4](#4-viewlocator-how-the-app-finds-the-right-screen)) |
+`<Fitur>` adalah salah satu dari: Autentikasi, Utama, Dashboard, BahanBaku, BatchRoasting, Etalase, Riwayat, Pengguna.
 
 ---
 
-## 2. What happens when the app starts
+## 2. Yang terjadi saat aplikasi dibuka
 
-This is the order of events when someone opens SIKOPY:
+Urutan kejadian saat seseorang membuka SIKOPY:
 
 ```
- 1. Launcher starts     →   2. App loads settings   →   3. First screen is shown
- (Desktop/Android/...)       (App.axaml)                  (MainView)
+ 1. Peluncur berjalan   →   2. Aplikasi memuat pengaturan   →   3. Layar pertama tampil
+ (Desktop/Android/...)       (App.axaml)                          (MainView)
 ```
 
-**Step 1: the launcher starts the app.** Each platform has its own "start" file:
+**Langkah 1: peluncur menjalankan aplikasi.** Setiap platform punya file "start" sendiri:
 
-| Platform | Start file | What it does |
+| Platform | File start | Fungsinya |
 |---|---|---|
-| Desktop | `SIKOPY.Desktop/Program.cs` | Opens a normal window |
-| Android | `SIKOPY.Android/MainActivity.cs` | Opens the app on the phone |
-| iOS | `SIKOPY.iOS/AppDelegate.cs` | Opens the app on the iPhone |
-| Browser | `SIKOPY.Browser/Program.cs` | Draws the app inside `wwwroot/index.html` |
+| Desktop | `SIKOPY.Desktop/Program.cs` | Membuka jendela biasa |
+| Android | `SIKOPY.Android/MainActivity.cs` | Membuka aplikasi di HP |
+| iOS | `SIKOPY.iOS/AppDelegate.cs` | Membuka aplikasi di iPhone |
+| Browser | `SIKOPY.Browser/Program.cs` | Menggambar aplikasi di dalam `wwwroot/index.html` |
 
-**Step 2: `App.axaml` loads the app-wide settings.**
-This is where the theme (Fluent, which follows the light/dark mode of the device) is set.
-In Debug builds it also turns on **DevTools**: press **F12** while the app is running to inspect the screen, a bit like "Inspect Element" in a web browser.
+**Langkah 2: `App.axaml` memuat pengaturan seluruh aplikasi.**
+Di sinilah tema diatur (Fluent, selalu terang karena desain SIKOPI hanya punya warna terang).
+Di build Debug, file ini juga menyalakan **DevTools**: tekan **F12** saat aplikasi berjalan untuk memeriksa layar, mirip "Inspect Element" di browser.
 
-**Step 3: `App.axaml.cs` shows the first screen.**
-Desktop and mobile show screens differently:
+**Langkah 3: `App.axaml.cs` menampilkan layar pertama.**
+Desktop dan mobile menampilkan layar dengan cara berbeda:
 
-| Platform | What gets shown |
+| Platform | Yang ditampilkan |
 |---|---|
-| Desktop | `MainWindow` (a window), with `MainView` inside it |
-| Android, iOS, Browser | `MainView` directly (phones and browsers don't have "windows") |
+| Desktop | `MainWindow` (sebuah jendela), dengan `MainView` di dalamnya |
+| Android, iOS, Browser | `MainView` langsung (HP dan browser tidak punya "jendela") |
 
-**Rule #2:** `MainView` is the real first screen on **every** platform. `MainWindow` is just a frame around it on desktop.
-So put your UI in **`MainView`** (or screens inside it), **not** in `MainWindow`. Otherwise it won't appear on phones.
+**Aturan #2:** `MainView` adalah layar pertama yang sebenarnya di **semua** platform. `MainWindow` hanya bingkai di desktop.
+Jadi letakkan UI di **`MainView`** (atau layar di dalamnya), **bukan** di `MainWindow`. Kalau tidak, UI-nya tidak muncul di HP.
 
 ---
 
-## 3. MVVM: how a screen is organized
+## 3. MVVM: cara sebuah layar disusun
 
-SIKOPY uses a pattern called **MVVM** (Model, View, ViewModel). It sounds complicated, but the idea is simple:
-**keep "what it looks like" separate from "what it does."**
+SIKOPY memakai pola bernama **MVVM** (Model, View, ViewModel). Kedengarannya rumit, tapi idenya sederhana:
+**pisahkan "tampilannya seperti apa" dari "apa yang dilakukannya".**
 
-Think of a **restaurant**:
+Bayangkan sebuah **restoran**:
 
-| MVVM part | Restaurant | In SIKOPY |
+| Bagian MVVM | Restoran | Di SIKOPY |
 |---|---|---|
-| **View** | The dining room and menu: what the customer **sees** | `.axaml` files in `Views/<Fitur>/` |
-| **ViewModel** | The waiter: takes requests, brings back results | C# classes in `ViewModels/<Fitur>/` |
-| **Model** | The kitchen and ingredients: the real data | Data classes in `Models/<Fitur>/` and repositories (SQL) in `Database/<Fitur>/` |
+| **View** | Ruang makan dan menu: yang **dilihat** pelanggan | File `.axaml` di `Views/<Fitur>/` |
+| **ViewModel** | Pelayan: menerima pesanan, membawa hasilnya | Kelas C# di `ViewModels/<Fitur>/` |
+| **Model** | Dapur dan bahan: data yang sebenarnya | Kelas data di `Models/<Fitur>/` dan repository (SQL) di `Database/<Fitur>/` |
 
-The customer never walks into the kitchen, and the kitchen doesn't care what the dining room looks like. Each part does one job.
+Pelanggan tidak pernah masuk ke dapur, dan dapur tidak peduli bagaimana ruang makannya. Setiap bagian punya satu tugas.
 
-### Every screen comes as a pair
+### Setiap layar selalu berpasangan
 
 ```
-Views/Profil/ProfileView.axaml        ← what the screen looks like
-ViewModels/Profil/ProfileViewModel.cs ← the data and buttons' actions for that screen
+Views/Profil/ProfileView.axaml        ← tampilan layarnya
+ViewModels/Profil/ProfileViewModel.cs ← data dan aksi tombol untuk layar itu
 ```
 
-### A ViewModel, explained line by line
+### Penjelasan ViewModel baris per baris
 
 ```csharp
 public partial class ProfileViewModel : ViewModelBase
@@ -128,86 +128,86 @@ public partial class ProfileViewModel : ViewModelBase
     [ObservableProperty] public partial string Name { get; set; } = "";
 
     [RelayCommand]
-    private async Task SaveAsync() { /* save the profile */ }
+    private async Task SaveAsync() { /* simpan profil */ }
 }
 ```
 
-| Code | What it means |
+| Kode | Artinya |
 |---|---|
-| `: ViewModelBase` | Every ViewModel must inherit from `ViewModelBase`. |
-| `partial` | Required. It lets the toolkit generate extra code for you automatically. |
-| `[ObservableProperty]` | "When `Name` changes, update the screen automatically." |
-| `[RelayCommand]` on `SaveAsync` | Creates a `SaveCommand` that a button can use (the `Async` ending is dropped from the name). |
+| `: ViewModelBase` | Setiap ViewModel wajib turunan dari `ViewModelBase`. |
+| `partial` | Wajib. Supaya toolkit bisa membuat kode tambahan secara otomatis. |
+| `[ObservableProperty]` | "Saat `Name` berubah, perbarui layar secara otomatis." |
+| `[RelayCommand]` pada `SaveAsync` | Membuat `SaveCommand` yang bisa dipakai tombol (akhiran `Async` dibuang dari namanya). |
 
-### The View connects to the ViewModel with "binding"
+### View terhubung ke ViewModel lewat "binding"
 
 ```xml
 <UserControl ... x:DataType="vm:ProfileViewModel">
     <StackPanel>
         <TextBox Text="{Binding Name}" />
-        <Button Content="Save" Command="{Binding SaveCommand}" />
+        <Button Content="Simpan" Command="{Binding SaveCommand}" />
     </StackPanel>
 </UserControl>
 ```
 
-- `{Binding Name}` is a **live wire**: when the user types, `Name` updates, and when the code changes `Name`, the textbox updates.
-- `{Binding SaveCommand}` means that clicking the button runs `SaveAsync()`.
-- `x:DataType="vm:ProfileViewModel"` tells the compiler which ViewModel this screen uses. **Always include it.** If you misspell a binding (for example `{Binding Nmae}`), the build fails and tells you right away, instead of the screen silently showing nothing.
+- `{Binding Name}` adalah **kabel langsung**: saat pengguna mengetik, `Name` ikut berubah, dan saat kode mengubah `Name`, isi textbox ikut berubah.
+- `{Binding SaveCommand}` artinya menekan tombol akan menjalankan `SaveAsync()`.
+- `x:DataType="vm:ProfileViewModel"` memberi tahu compiler ViewModel mana yang dipakai layar ini. **Selalu tulis ini.** Kalau kamu salah ketik binding (misalnya `{Binding Nmae}`), build langsung gagal dan memberi tahu, bukannya layar diam-diam tidak menampilkan apa pun.
 
-### Rules to remember
+### Aturan yang perlu diingat
 
-- ✅ Screen layout goes in `.axaml`.
-- ✅ Data and logic go in the **ViewModel**.
-- ❌ Don't put logic (saving, loading, calculations) in the `.axaml.cs` code-behind file. Keep it nearly empty.
+- ✅ Susunan layar ditulis di `.axaml`.
+- ✅ Data dan logika ditulis di **ViewModel**.
+- ❌ Jangan taruh logika (menyimpan, memuat, menghitung) di file code-behind `.axaml.cs`. Biarkan hampir kosong.
 
 ---
 
-## 4. ViewLocator: how the app finds the right screen
+## 4. ViewLocator: cara aplikasi menemukan layar yang tepat
 
-`ViewLocator.cs` is a small helper that answers one question:
-**"I have this ViewModel. Which screen should I show for it?"**
+`ViewLocator.cs` adalah pembantu kecil yang menjawab satu pertanyaan:
+**"Saya punya ViewModel ini. Layar mana yang harus ditampilkan?"**
 
-It answers **by looking at the name**. It swaps the word `ViewModel` for `View`:
+Jawabannya **dicari lewat nama**. Kata `ViewModel` diganti menjadi `View`:
 
 ```
 SIKOPY.ViewModels.Profil.ProfileViewModel   →   SIKOPY.Views.Profil.ProfileView
        ^^^^^^^^^               ^^^^^^^^^                ^^^^^             ^^^^
 ```
 
-It's like a **name tag system**: if the names match, it finds the screen; if not, it can't.
+Seperti **sistem papan nama**: kalau namanya cocok, layarnya ketemu; kalau tidak, tidak ketemu.
 
-That means names **must** follow these rules:
+Karena itu nama **wajib** mengikuti aturan ini:
 
-| ✅ Works | ❌ Breaks |
+| ✅ Berhasil | ❌ Gagal |
 |---|---|
 | `ProfileViewModel` + `ProfileView` | `ProfileViewModel` + `ProfilePage` |
-| `ViewModels/Akun/AccountViewModel` + `Views/Akun/AccountView` | Different subfolders, e.g. `ViewModels/Akun/` + `Views/Profil/` |
+| `ViewModels/Akun/AccountViewModel` + `Views/Akun/AccountView` | Subfolder berbeda, mis. `ViewModels/Akun/` + `Views/Profil/` |
 
-**If you see the text `Not Found: SIKOPY.Views.Xxx.SomethingView` in the app**, the names or folders don't match. Check the spelling.
+**Kalau muncul tulisan `Not Found: SIKOPY.Views.Xxx.SomethingView` di aplikasi**, nama atau foldernya tidak cocok. Cek ejaannya.
 
-> ⚠️ **Note for later (release builds):** ViewLocator finds screens by name while the app is running. When building a final release for iOS, Android or Browser, the build tool may remove code it thinks is unused, and it might remove your screens. If a release build shows `Not Found` but Debug works, this is why. The fix is to list each ViewModel → View pair in `ViewLocator.cs` by hand instead of matching names.
-
----
-
-## 5. Packages (dependencies)
-
-Packages are ready-made libraries (like Avalonia) that the app downloads.
-
-**All package versions are written in one place: `Directory.Packages.props`** (at the root of the repo).
-This keeps every project on the same version.
-
-### Rules
-
-- All `Avalonia.*` packages **must have the same version number**. When you upgrade one, upgrade all of them together, or the app may fail to build or behave strangely.
-- `AvaloniaUI.DiagnosticsSupport` (the F12 DevTools) only gets included in **Debug** builds, so users never see it.
+> ⚠️ **Catatan untuk nanti (build release):** ViewLocator mencari layar lewat nama saat aplikasi berjalan. Saat membuat build release untuk iOS, Android atau Browser, alat build bisa membuang kode yang dianggap tidak terpakai, termasuk layar-layarmu. Kalau build release menampilkan `Not Found` padahal Debug berjalan normal, inilah penyebabnya. Solusinya: daftarkan setiap pasangan ViewModel → View secara manual di `ViewLocator.cs`, bukan dengan mencocokkan nama.
 
 ---
 
-## Quick summary
+## 5. Package (dependency)
 
-1. Write your code in **`SIKOPY/`**, not in the four launcher projects.
-2. Put your UI in **`MainView`** (or screens inside it), not in `MainWindow`.
-3. Every screen is a pair: **`XxxView.axaml`** + **`XxxViewModel.cs`**, with matching names.
-4. Looks go in `.axaml`, logic goes in the ViewModel, and code-behind stays nearly empty.
-5. Always add `x:DataType` to a View so binding typos are caught when you build.
-6. Package versions live only in **`Directory.Packages.props`**.
+Package adalah library siap pakai (seperti Avalonia) yang diunduh oleh aplikasi.
+
+**Semua versi package ditulis di satu tempat: `Directory.Packages.props`** (di root repo).
+Dengan begitu semua project memakai versi yang sama.
+
+### Aturan
+
+- Semua package `Avalonia.*` **wajib punya nomor versi yang sama**. Kalau satu di-upgrade, upgrade semuanya bersamaan, atau aplikasi bisa gagal di-build atau berperilaku aneh.
+- `AvaloniaUI.DiagnosticsSupport` (DevTools F12) hanya ikut di build **Debug**, jadi pengguna tidak pernah melihatnya.
+
+---
+
+## Ringkasan singkat
+
+1. Tulis kode di **`SIKOPY/`**, bukan di empat project peluncur.
+2. Letakkan UI di **`MainView`** (atau layar di dalamnya), bukan di `MainWindow`.
+3. Setiap layar adalah pasangan: **`XxxView.axaml`** + **`XxxViewModel.cs`**, dengan nama dan subfolder fitur yang cocok.
+4. Tampilan di `.axaml`, logika di ViewModel, dan code-behind tetap hampir kosong.
+5. Selalu tambahkan `x:DataType` di View supaya salah ketik binding ketahuan saat build.
+6. Versi package hanya ditulis di **`Directory.Packages.props`**.

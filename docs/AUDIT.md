@@ -1,146 +1,143 @@
-# Code audit — 2026-11-29
+# Audit kode — 2026-11-29
 
-Audit of the whole repo at commit `13ac475`. Findings are numbered so they can be
-referred to as "fix 2 and 5". Tick them off or delete them as they get fixed.
+Audit seluruh repo pada commit `13ac475`. Temuan diberi nomor supaya bisa disebut
+seperti "perbaiki 2 dan 5". Centang atau hapus setiap temuan setelah diperbaiki.
 
-**What this repo does:** SIKOPY is a desktop app (Avalonia, .NET 10) for a coffee
-roastery. Staff track green bean stock, record roasting batches and set prices.
-Customers buy roast beans in the Etalase (shop). Every copy of the app talks
-straight to one PostgreSQL database; there is no server in between.
+**Isi repo ini:** SIKOPY adalah aplikasi desktop (Avalonia, .NET 10) untuk roastery
+kopi. Staf mencatat stok green bean, mencatat batch roasting dan mengatur harga.
+Pelanggan membeli roast bean di Etalase. Setiap salinan aplikasi terhubung langsung
+ke satu database PostgreSQL; tidak ada server di tengahnya.
 
-**Load assumed:** one roastery, a few staff and some customers, maybe two or three
-copies of the app running at once against one local or office database.
+**Beban yang diasumsikan:** satu roastery, beberapa staf dan sejumlah pelanggan, mungkin
+dua atau tiga salinan aplikasi berjalan bersamaan ke satu database lokal atau kantor.
 
-The core stock and money code is solid. Every stock change runs in one transaction
-(a group of database writes that all succeed or all fail), and checkout locks the
-rows it changes, so two people paying at once cannot oversell. The most serious
-problem is how the app logs in to the database.
-
----
-
-## Must fix
-
-### 1. Every copy of the app logs in to the database as `postgres`, the superuser
-
-`SIKOPY.Desktop/database.local.json` (checked: `rolsuper = t`)
-
-- **What this is:** The connection string is saved as plain text in a file next to
-  the app. A superuser is a database account with no limits.
-- **Problem:** Anyone who can open that file gets full database rights. A superuser
-  can even run shell commands on the database machine, with `COPY … TO PROGRAM`.
-  If a customer runs the app on a shop PC, they can read the file.
-- **Fix:** Create a normal role (`CREATE ROLE sikopy_app LOGIN PASSWORD '…'`). Give
-  it `SELECT, INSERT, UPDATE, DELETE` on the 9 tables and `USAGE` on their sequences
-  (the counters that make new ids). Put that role in the connection string. That is
-  about 5 lines of SQL plus a step in `database/README.md`.
-- **If we skip it:** One leaked file means full control of the database and the
-  machine it runs on. The role checks inside the app stay a known limit either way;
-  this fix keeps the damage inside SIKOPY's own tables.
+Kode inti untuk stok dan uang sudah kokoh. Setiap perubahan stok berjalan dalam satu
+transaksi (sekumpulan penulisan database yang semuanya berhasil atau semuanya gagal), dan
+checkout mengunci baris yang diubahnya, jadi dua orang yang membayar bersamaan tidak bisa
+menjual melebihi stok. Masalah paling serius adalah cara aplikasi login ke database.
 
 ---
 
-## Should fix
+## Wajib diperbaiki
 
-### 2. The sales total in Riwayat is wrong after 200 sales
+### 1. Setiap salinan aplikasi login ke database sebagai `postgres`, sang superuser
+
+`SIKOPY.Desktop/database.local.json` (sudah dicek: `rolsuper = t`)
+
+- **Apa ini:** Connection string disimpan sebagai teks biasa di file di samping
+  aplikasi. Superuser adalah akun database tanpa batasan.
+- **Masalah:** Siapa pun yang bisa membuka file itu mendapat hak penuh atas database.
+  Superuser bahkan bisa menjalankan perintah shell di mesin database lewat
+  `COPY … TO PROGRAM`. Kalau pelanggan memakai aplikasi di PC toko, ia bisa membaca file itu.
+- **Solusi:** Buat role biasa (`CREATE ROLE sikopy_app LOGIN PASSWORD '…'`). Beri role itu
+  `SELECT, INSERT, UPDATE, DELETE` pada 9 tabel dan `USAGE` pada sequence-nya
+  (penghitung yang membuat id baru). Pakai role itu di connection string. Kira-kira
+  5 baris SQL ditambah satu langkah di `database/README.md`.
+- **Jika dilewati:** Satu file yang bocor berarti kendali penuh atas database dan mesin
+  tempat database berjalan. Cek peran di dalam aplikasi tetap jadi keterbatasan yang
+  diketahui; perbaikan ini membatasi kerusakan hanya pada tabel milik SIKOPY.
+
+---
+
+## Sebaiknya diperbaiki
+
+### 2. Total penjualan di Riwayat salah setelah 200 penjualan
 
 `SIKOPY/ViewModels/Riwayat/HistoryViewModel.cs`, `SIKOPY/Database/Etalase/SalesRepository.cs`
 
-- **What this is:** The Penjualan tab shows "N penjualan · Rp total".
-- **Problem:** `GetSalesAsync` returns only the 200 newest sales, and the total adds
-  up only those. From the 201st sale on, the screen shows "200 penjualan" and a total
-  that is too low, with nothing saying it was cut off. The stock tab already says
-  "500 transaksi terbaru"; this tab doesn't.
-- **Fix:** Copy the stock tab's pattern:
-  `sales.Count >= 200 ? "200 penjualan terbaru · …" : …`. One line.
-- **If we skip it:** Someone reads the total as all sales and gets the money wrong.
+- **Apa ini:** Tab Penjualan menampilkan "N penjualan · Rp total".
+- **Masalah:** `GetSalesAsync` hanya mengembalikan 200 penjualan terbaru, dan totalnya
+  hanya menjumlahkan itu. Mulai penjualan ke-201, layar menampilkan "200 penjualan" dan
+  total yang terlalu kecil, tanpa keterangan bahwa datanya terpotong. Tab stok sudah
+  menulis "500 transaksi terbaru"; tab ini belum.
+- **Solusi:** Tiru pola tab stok:
+  `sales.Count >= 200 ? "200 penjualan terbaru · …" : …`. Satu baris.
+- **Jika dilewati:** Orang mengira total itu adalah semua penjualan dan salah menghitung uang.
 
-### 3. The cart stays after logout
+### 3. Keranjang tetap ada setelah logout
 
 `SIKOPY/ViewModels/Utama/MainViewModel.cs`
 
-- **What this is:** `Logout` clears the logged-in user but not `Shop.CartItems`.
-- **Problem:** Customer A fills the cart and logs out. Customer B logs in on the same
-  PC, sees A's cart, and can pay for it in B's name.
-- **Fix:** In `Logout`, clear the in-memory cart before `ShowLogin()`. If carts should
-  survive logout, save them per user instead (`shop_cart_{userId}.json`).
-- **If we skip it:** On a shared shop PC, one customer's order ends up under another
-  customer's name.
+- **Apa ini:** `Logout` menghapus user yang login tetapi tidak menghapus `Shop.CartItems`.
+- **Masalah:** Pelanggan A mengisi keranjang lalu logout. Pelanggan B login di PC yang sama,
+  melihat keranjang A, dan bisa membayarnya atas nama B.
+- **Solusi:** Di `Logout`, kosongkan keranjang di memori sebelum `ShowLogin()`. Kalau
+  keranjang memang harus bertahan setelah logout, simpan per user
+  (`shop_cart_{userId}.json`).
+- **Jika dilewati:** Di PC toko yang dipakai bersama, pesanan satu pelanggan tercatat atas
+  nama pelanggan lain.
 
-### 4. A green bean that a batch used can't be removed or hidden
+### 4. Green bean yang sudah dipakai batch tidak bisa dihapus atau disembunyikan
 
 `SIKOPY/Views/BahanBaku/RawMaterialsView.axaml`
 
-- **What this is:** This is left over from the earlier docs review.
-- **Problem:** **Hapus permanen** refuses the bean, and **Nonaktifkan** is commented
-  out, so the bean stays in the list for good. The delete dialog (line 801) still
-  tells users to press the hidden **Nonaktifkan** button.
-- **Fix:** Uncomment those 3 lines. The code behind them (`ConfirmDeactivateAsync`,
-  `RawMaterialRepository.DeactivateAsync`) still works.
-- **If we skip it:** Old beans pile up in the list.
+- **Apa ini:** Sisa dari review dokumentasi sebelumnya.
+- **Masalah:** **Hapus permanen** menolak green bean itu, dan **Nonaktifkan** dijadikan
+  komentar, jadi green bean itu tetap ada di daftar selamanya. Dialog hapus masih
+  menyuruh pengguna menekan tombol **Nonaktifkan** yang disembunyikan.
+- **Solusi:** Buka komentar 3 baris itu. Kode di baliknya (`ConfirmDeactivateAsync`,
+  `RawMaterialRepository.DeactivateAsync`) masih berfungsi.
+- **Jika dilewati:** Green bean lama menumpuk di daftar.
 
-### 5. No tests for the money and stock code
+### 5. Belum ada tes untuk kode uang dan stok
 
 `SalesRepository.CheckoutAsync`, `RoastingRepository.UpdateAsync` / `DeactivateAsync`
 
-- **What this is:** This code moves stock and money, and nothing checks it
-  automatically.
-- **Problem:** A small change, such as dropping `FOR UPDATE` (the row lock) or
-  flipping a `>=`, would let people sell more than is in stock or lose green bean
-  when a batch is deleted. Nothing would fail to warn you.
-- **Fix:** Add one xUnit (a .NET test framework) project that runs against a
-  throwaway database. Write one test: make a batch, sell part of it, and check that a
-  second checkout for more than what's left fails and that stock and history still
-  match.
-- **If we skip it:** Stock bugs show up as wrong numbers weeks later.
+- **Apa ini:** Kode ini memindahkan stok dan uang, dan tidak ada yang mengeceknya
+  secara otomatis.
+- **Masalah:** Perubahan kecil, seperti membuang `FOR UPDATE` (kunci baris) atau
+  membalik `>=`, bisa membuat orang menjual melebihi stok atau kehilangan green bean
+  saat batch dihapus. Tidak ada yang gagal untuk memperingatkanmu.
+- **Solusi:** Tambahkan satu project xUnit (framework tes .NET) yang berjalan ke
+  database sementara. Tulis satu tes: buat batch, jual sebagian, lalu cek bahwa checkout
+  kedua yang melebihi sisa stok gagal, dan stok serta riwayat tetap cocok.
+- **Jika dilewati:** Bug stok baru ketahuan sebagai angka yang salah beberapa minggu kemudian.
 
-### 6. Dead code and a home-made copy of a library class in the shop view model
+### 6. Kode mati dan salinan buatan sendiri dari class library di view model toko
 
 `SIKOPY/ViewModels/Etalase/ShopWindowViewModel.cs`
 
-- **What this is:** Several pieces exist that nothing uses or that the toolkit
-  already provides:
-  - The only caller is `new()` in `MainViewModel:16`, so the batches constructor
-    (295-305), the `LoadProducts(batches…)` overload (464-469) and `MapBatches`
-    (704-715) are unused.
-  - The `persistCartAction` and `loadPersistedCartFunc` hooks are never passed in.
-  - The two private `RelayCommand` classes (1020-1076) copy what
-    CommunityToolkit.Mvvm already gives you.
-- **Problem:** That's about 100 lines that someone has to read and keep working, in
-  the biggest file in the repo.
-- **Fix:** Delete the unused constructor, overload, `MapBatches` and the two hooks.
-  Replace the private classes with `CommunityToolkit.Mvvm.Input.RelayCommand` /
-  `RelayCommand<T>`. The calls stay the same, except `RaiseCanExecuteChanged()`
-  becomes `NotifyCanExecuteChanged()`.
-- **If we skip it:** The next person editing the cart reads code that does nothing.
+- **Apa ini:** Ada beberapa bagian yang tidak dipakai atau sudah disediakan toolkit:
+  - Satu-satunya pemanggil adalah `new()` di `MainViewModel`, jadi konstruktor dengan
+    parameter batch, overload `LoadProducts(batches…)` dan `MapBatches` tidak terpakai.
+  - Hook `persistCartAction` dan `loadPersistedCartFunc` tidak pernah diisi.
+  - Dua class private `RelayCommand` meniru apa yang sudah disediakan
+    CommunityToolkit.Mvvm.
+- **Masalah:** Sekitar 100 baris yang harus dibaca dan dirawat seseorang, di file
+  terbesar di repo.
+- **Solusi:** Hapus konstruktor, overload, `MapBatches` dan kedua hook yang tidak terpakai.
+  Ganti class private itu dengan `CommunityToolkit.Mvvm.Input.RelayCommand` /
+  `RelayCommand<T>`. Pemanggilannya tetap sama, kecuali `RaiseCanExecuteChanged()`
+  menjadi `NotifyCanExecuteChanged()`.
+- **Jika dilewati:** Orang berikutnya yang mengubah keranjang membaca kode yang tidak melakukan apa-apa.
 
 ---
 
-## Nice to have
+## Bagus jika ada
 
-### 7. The same helper exists twice
+### 7. Pembantu yang sama ada dua kali
 
-`SIKOPY/Database/BahanBaku/RawMaterialRepository.cs` `Nullable(...)` and
+`SIKOPY/Database/BahanBaku/RawMaterialRepository.cs` `Nullable(...)` dan
 `SIKOPY/Database/BatchRoasting/RoastingRepository.cs` `Typed(...)`
 
-- **What this is:** Both make a typed SQL parameter that can be NULL.
-- **Problem:** They are the same code. `SalesRepository` already uses
+- **Apa ini:** Keduanya membuat parameter SQL bertipe yang boleh NULL.
+- **Masalah:** Kodenya sama persis. `SalesRepository` sudah memakai
   `RoastingRepository.Typed`.
-- **Fix:** Delete `Nullable` and call `RoastingRepository.Typed`. Saves 3 lines.
-- **If we skip it:** Nothing breaks.
+- **Solusi:** Hapus `Nullable` dan panggil `RoastingRepository.Typed`. Hemat 3 baris.
+- **Jika dilewati:** Tidak ada yang rusak.
 
-### Smaller items left out
+### Hal kecil yang tidak dibahas
 
-- Usernames treat upper and lower case as different, so `Admin` and `admin` can
-  both exist.
-- A per-kg price that isn't a whole multiple of 10 is rounded when stored per gram.
-- `GetBatchesAsync` has an unused default limit of 50.
+- Username membedakan huruf besar dan kecil, jadi `Admin` dan `admin` bisa sama-sama ada.
+- Harga per kg yang bukan kelipatan 10 akan dibulatkan saat disimpan per gram.
+- `GetBatchesAsync` punya batas default 50 yang tidak terpakai.
 
 ---
 
-**Verdict:** fix 1 first, then 2 and 3. Both are one or two lines.
+**Kesimpulan:** perbaiki 1 dulu, lalu 2 dan 3. Keduanya hanya satu atau dua baris.
 
-**Lean:** about -105 lines and 0 dependencies possible (items 6 and 7).
+**Penghematan:** sekitar -105 baris dan 0 dependency bisa dibuang (temuan 6 dan 7).
 
-**Not checked:** most `.axaml` screens beyond the ones above, `RawMaterialsViewModel`
-and `RoastingViewModel` input checks in full, `LoginViewModel`, and the
-Android/iOS/Browser launchers. The app was not run, and there are no tests to run.
+**Tidak dicek:** sebagian besar layar `.axaml` selain yang disebut di atas, pengecekan input
+`RawMaterialsViewModel` dan `RoastingViewModel` secara menyeluruh, `LoginViewModel`, dan
+peluncur Android/iOS/Browser. Aplikasi tidak dijalankan, dan belum ada tes yang bisa dijalankan.

@@ -1,283 +1,267 @@
-# SIKOPY
+# SIKOPY — Sistem Informasi Kopi Roastery
 
-Inventory and sales app for a coffee roastery. Staff track green bean stock, record
-roasting batches, price the roast beans and see everything on a dashboard. Customers
-buy roast beans from the **Etalase** (shop).
+SIKOPY adalah aplikasi desktop untuk membantu sebuah **roastery kopi** (usaha sangrai kopi)
+mengelola **persediaan bahan baku, proses produksi (roasting), dan penjualan** dalam satu sistem.
 
-Built with [Avalonia UI](https://avaloniaui.net/) and .NET 10 on a PostgreSQL database.
-One shared codebase runs on Desktop (Windows, macOS, Linux), Android, iOS and Browser;
-**Desktop is the main target** and the one we test.
+![Dashboard SIKOPY](docs/screenshots/admin/01-dashboard.png)
 
 ---
 
-## Contents
+## Daftar isi
 
-1. [Quick start](#quick-start)
-2. [Features by role](#features-by-role)
-3. [How stock moves](#how-stock-moves)
-4. [Project structure](#project-structure)
-5. [Working on the code](#working-on-the-code)
-6. [Other platforms](#other-platforms)
-7. [Known limits](#known-limits)
-8. [More documentation](#more-documentation)
+1. [Latar belakang](#1-latar-belakang)
+2. [Tujuan](#2-tujuan)
+3. [Pengguna dan hak akses](#3-pengguna-dan-hak-akses)
+4. [Fitur utama](#4-fitur-utama)
+5. [Alur proses bisnis](#5-alur-proses-bisnis)
+6. [Aturan bisnis penting](#6-aturan-bisnis-penting)
+7. [Desain sistem](#7-desain-sistem)
+8. [Desain database](#8-desain-database)
+9. [Teknologi yang digunakan](#9-teknologi-yang-digunakan)
+10. [Cara menjalankan](#10-cara-menjalankan)
+11. [Dokumentasi lengkap](#11-dokumentasi-lengkap)
+12. [Tim pengembang](#12-tim-pengembang)
 
 ---
 
-## Quick start
+## 1. Latar belakang
 
-Do these once, in order. Details for every database step are in
-[database/README.md](database/README.md).
+Di sebuah roastery, kopi melewati beberapa tahap:
 
-**1. Install**
+1. **Green bean** (biji kopi mentah) dibeli dari petani/pemasok dan disimpan sebagai stok (kg).
+2. Green bean **disangrai (roasting)** dalam satu *batch*. Saat disangrai, berat biji
+   berkurang karena kadar air menguap. Pengurangan ini disebut **susut**.
+3. Hasilnya, **roast bean** (kopi sangrai), diberi harga dan **dijual** ke pelanggan per gram.
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Check with `dotnet --version` (should print `10.0.x`).
-- PostgreSQL 13 or newer, plus pgAdmin or TablePlus if you prefer a GUI.
-- An IDE: JetBrains Rider (recommended), Visual Studio 2026, or VS Code + C# Dev Kit.
+Jika dicatat secara manual (buku atau spreadsheet terpisah), sering muncul masalah:
 
-**2. Create the database**
+- stok green bean dan roast bean tidak cocok dengan kenyataan;
+- susut setiap batch tidak terpantau, sehingga sulit menilai efisiensi produksi;
+- kopi bisa terjual melebihi stok yang ada;
+- tidak ada jejak (riwayat) siapa mengubah stok, kapan, dan karena apa.
+
+SIKOPY dibuat untuk menyatukan seluruh tahap tersebut dalam satu aplikasi dan satu database.
+
+---
+
+## 2. Tujuan
+
+- Mencatat stok green bean dan roast bean secara **akurat dan selalu sinkron**.
+- Mencatat setiap **batch roasting** beserta **susut**-nya secara otomatis.
+- Menyediakan **etalase** tempat pelanggan membeli roast bean tanpa bisa membeli melebihi stok.
+- Menyimpan **riwayat** setiap perubahan stok dan penjualan sebagai bahan laporan.
+- Menyajikan **ringkasan (dashboard)** untuk membantu pengambilan keputusan, misalnya
+  green bean mana yang perlu dibeli lagi.
+- Membatasi akses sesuai **peran** pengguna.
+
+---
+
+## 3. Pengguna dan hak akses
+
+Ada tiga peran pengguna. Setiap orang mendaftar sendiri sebagai pelanggan; admin yang
+menaikkan perannya menjadi staf atau admin.
+
+| Menu | Pelanggan | Staf | Admin | Kegunaan |
+|---|:---:|:---:|:---:|---|
+| Dashboard | | ✅ | ✅ | Ringkasan stok, produksi, dan penjualan |
+| Bahan Baku | | ✅ | ✅ | Kelola green bean dan harga roast bean |
+| Batch Roasting | | ✅ | ✅ | Catat proses sangrai |
+| Etalase | ✅ | ✅ | ✅ | Belanja roast bean |
+| Riwayat | | ✅ | ✅ | Laporan mutasi stok dan penjualan |
+| Pengguna | | | ✅ | Kelola akun dan peran |
+
+---
+
+## 4. Fitur utama
+
+Screenshot lengkap setiap halaman per peran ada di [docs/screenshots/](docs/screenshots/).
+
+### Login dan pendaftaran
+Pengguna masuk dengan username dan password. Password disimpan dalam bentuk **hash**
+(PBKDF2), bukan teks asli, sehingga tidak bisa dibaca meskipun database bocor.
+
+![Login](docs/screenshots/umum/01-login.png)
+
+### Dashboard
+Menampilkan total stok, jumlah green bean yang stoknya menipis (di bawah 50 kg),
+jumlah batch dan rata-rata susut minggu ini, penjualan hari ini dan bulan ini,
+serta 5 penjualan terbaru.
+
+### Bahan Baku
+Staf menambah, mengubah dan menghapus data green bean (asal, jenis, metode proses,
+ketinggian, grade, harga, stok), lengkap dengan pencarian dan filter. Di halaman ini
+juga staf menentukan **harga jual roast bean**.
+
+![Bahan Baku](docs/screenshots/admin/02-bahan-baku.png)
+
+### Batch Roasting
+Staf mencatat batch: green bean yang dipakai (kg), hasil sangrai (gram), level roasting
+dan catatan rasa. Sistem otomatis:
+- mengurangi stok green bean,
+- membuat produk roast bean baru,
+- menghitung **susut** = 1 − (hasil ÷ green bean dipakai).
+
+![Batch Roasting](docs/screenshots/admin/03-batch-roasting.png)
+
+### Etalase dan keranjang
+Pelanggan melihat roast bean yang tersedia, memasukkannya ke keranjang (per gram),
+lalu membayar. Saat membayar, stok dan harga **dicek ulang ke database**, sehingga
+pembelian tidak bisa melebihi stok.
+
+![Etalase](docs/screenshots/pelanggan/02-etalase-keranjang.png)
+
+### Riwayat
+Laporan semua **mutasi stok** (masuk/keluar), dengan filter tanggal, arah dan pencarian,
+serta daftar **penjualan** lengkap dengan nomor invoice dan totalnya.
+
+![Riwayat](docs/screenshots/admin/06-riwayat-mutasi-stok.png)
+
+### Pengguna (khusus admin)
+Admin mengubah peran, mereset password (sistem membuat password acak), dan
+menonaktifkan akun.
+
+![Pengguna](docs/screenshots/admin/08-pengguna.png)
+
+---
+
+## 5. Alur proses bisnis
+
+```mermaid
+flowchart LR
+    A[Green bean masuk<br/>stok + kg] --> B[Batch roasting<br/>stok green bean − kg]
+    B --> C[Roast bean baru<br/>stok + gram, susut dihitung]
+    C --> D[Staf mengatur<br/>harga jual]
+    D --> E[Tampil di Etalase]
+    E --> F[Pelanggan bayar<br/>stok roast bean − gram]
+    A & B & F --> G[(Riwayat stok)]
+    F --> H[(Penjualan + invoice)]
+    G & H --> I[Dashboard dan laporan Riwayat]
+```
+
+Setiap panah yang mengubah stok juga menulis satu baris **riwayat stok**, sehingga
+setiap perubahan bisa ditelusuri.
+
+---
+
+## 6. Aturan bisnis penting
+
+| Aturan | Alasan |
+|---|---|
+| Setiap perubahan stok dan catatan riwayatnya disimpan dalam **satu transaksi database** | Stok dan riwayat tidak mungkin berbeda; jika satu langkah gagal, semuanya dibatalkan |
+| Saat dua pelanggan membayar bersamaan, baris produk **dikunci** sebentar | Mencegah stok terjual dua kali |
+| Harga dan stok saat bayar diambil dari **database**, bukan dari layar | Harga tidak bisa dimanipulasi dari sisi pengguna |
+| Mengedit batch hanya menyesuaikan stok sebesar **selisihnya** | Stok tetap konsisten tanpa perlu menghapus dan membuat ulang |
+| Batch tidak bisa dihapus jika roast bean-nya sudah terjual | Data penjualan tetap valid |
+| Data yang punya riwayat **tidak dihapus permanen**, hanya dinonaktifkan | Riwayat dan laporan tetap utuh |
+| Admin aktif terakhir tidak bisa diturunkan atau dinonaktifkan | Sistem tidak terkunci tanpa admin |
+
+---
+
+## 7. Desain sistem
+
+Aplikasi memakai pola **MVVM (Model – View – ViewModel)**, yang memisahkan tampilan
+dari logika:
+
+```mermaid
+flowchart LR
+    V[View<br/>tampilan layar .axaml] <-->|binding| VM[ViewModel<br/>logika dan data layar]
+    VM --> R[Repository<br/>query SQL]
+    R --> DB[(PostgreSQL)]
+    VM --> M[Model<br/>kelas data]
+```
+
+| Lapisan | Peran | Folder |
+|---|---|---|
+| **View** | Apa yang dilihat pengguna | `SIKOPY/Views/<Fitur>/` |
+| **ViewModel** | Menerima aksi pengguna, memvalidasi input, mengatur halaman | `SIKOPY/ViewModels/<Fitur>/` |
+| **Model** | Bentuk data (green bean, batch, penjualan, dll.) | `SIKOPY/Models/<Fitur>/` |
+| **Repository** | Membaca dan menulis database | `SIKOPY/Database/<Fitur>/` |
+
+Setiap lapisan dikelompokkan lagi per fitur: Autentikasi, Utama, Dashboard, BahanBaku,
+BatchRoasting, Etalase, Riwayat, Pengguna. Setiap file dan fungsi diberi komentar
+dokumentasi berbahasa Indonesia.
+
+---
+
+## 8. Desain database
+
+Database terdiri dari 9 tabel:
+
+```mermaid
+erDiagram
+    jenis_biji_kopi_mentah ||--o{ biji_kopi_mentah : "jenis"
+    metode_proses ||--o{ biji_kopi_mentah : "metode"
+    biji_kopi_mentah ||--o{ batch_roasting : "dipakai di"
+    pengguna ||--o{ batch_roasting : "membuat"
+    batch_roasting ||--o{ biji_kopi_roasted : "menghasilkan"
+    biji_kopi_mentah ||--o{ riwayat_stok : "mutasi"
+    biji_kopi_roasted ||--o{ riwayat_stok : "mutasi"
+    pengguna ||--o{ penjualan : "membeli"
+    penjualan ||--|{ detail_penjualan : "berisi"
+    biji_kopi_roasted ||--o{ detail_penjualan : "terjual"
+```
+
+| Tabel | Isi |
+|---|---|
+| `pengguna` | Akun, hash password, peran, status aktif |
+| `jenis_biji_kopi_mentah`, `metode_proses` | Data master jenis biji dan metode proses |
+| `biji_kopi_mentah` | Green bean: asal, stok (kg), harga per kg |
+| `batch_roasting` | Proses sangrai: green bean dipakai, hasil, level, tanggal |
+| `biji_kopi_roasted` | Produk roast bean dari tiap batch: stok (gram), harga per gram |
+| `riwayat_stok` | Setiap perubahan stok (MASUK/KELUAR) beserta referensinya |
+| `penjualan`, `detail_penjualan` | Transaksi penjualan dan rinciannya |
+
+Skema lengkap: [database/schema.sql](database/schema.sql).
+
+---
+
+## 9. Teknologi yang digunakan
+
+| Bagian | Teknologi |
+|---|---|
+| Bahasa pemrograman | C# (.NET 10) |
+| Antarmuka (UI) | Avalonia UI 12 (bisa berjalan di Windows, macOS dan Linux) |
+| Pola arsitektur | MVVM dengan CommunityToolkit.Mvvm |
+| Database | PostgreSQL, diakses dengan Npgsql |
+| Keamanan password | PBKDF2 (hash + salt) |
+
+---
+
+## 10. Cara menjalankan
+
+Kebutuhan: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) dan PostgreSQL 13+.
 
 ```bash
+# 1. Buat database dan tabelnya
 createdb -U postgres sikopy
 psql -U postgres -d sikopy -f database/schema.sql
-```
 
-Already have a database from before? Don't run `schema.sql` again. Run the
-[migrations you are missing](database/README.md#updating-an-existing-database) instead.
-
-**3. Tell the app where the database is**
-
-```bash
+# 2. Atur koneksi database (lalu isi nama database dan password di file ini)
 cp SIKOPY.Desktop/database.local.example.json SIKOPY.Desktop/database.local.json
-```
 
-Edit the new file: put your own database name and password in it. This file is in `.gitignore`, so it is never committed.
-
-**4. Run**
-
-```bash
+# 3. Jalankan aplikasi
 dotnet run --project SIKOPY.Desktop
 ```
 
-**5. Make yourself admin**
-
-Register an account on the **Daftar** page. New accounts are customers, so promote yours once:
+Daftar akun lewat halaman **Daftar**, lalu jadikan admin dengan SQL:
 
 ```sql
-UPDATE pengguna SET peran = 'Admin' WHERE nama_pengguna = 'your_username';
+UPDATE pengguna SET peran = 'Admin' WHERE nama_pengguna = 'username_kamu';
 ```
 
-Log in again. From then on, give roles to other people from the **Pengguna** page.
+Langkah lengkap dan pemecahan masalah ada di [Panduan Developer](docs/PANDUAN-DEVELOPER.md).
 
 ---
 
-## Features by role
+## 11. Dokumentasi lengkap
 
-There are three roles. A role change takes effect the next time that person logs in.
-
-| Menu | Pelanggan (customer) | Staf | Admin |
-|---|:---:|:---:|:---:|
-| Dashboard | | ✅ | ✅ |
-| Bahan Baku | | ✅ | ✅ |
-| Batch Roasting | | ✅ | ✅ |
-| Etalase | ✅ | ✅ | ✅ |
-| Riwayat | | ✅ | ✅ |
-| Pengguna | | | ✅ |
-
-After login, staff land on the **Dashboard** and customers land on the **Etalase**.
-
-### Dashboard
-- Totals for green bean and roast bean stock.
-- How many green beans are low (below 50 kg) and how many roast beans have no price yet.
-- Batches roasted this week (the week starts Monday), the green bean they used, and their average shrinkage.
-- Sales today and this month, the list of low-stock green beans, and the 5 latest sales.
-
-### Bahan Baku (raw materials)
-- **Green beans:** list, search, and filter by type, process or low stock.
-  - Add a bean, optionally with its starting stock.
-  - Edit a bean's details with ✏️. Editing never changes stock.
-  - Delete a bean permanently. This is refused if a roasting batch used it.
-- **Roast Bean:** every roast bean product with its stock and selling price. Set the price per kg with the ✏️ button.
-  - A product only appears in the Etalase once it has a price.
-- **Riwayat Stok Terbaru:** the last 10 green bean stock movements.
-
-### Batch Roasting
-- Record a batch: the green bean used (kg), the roast result (g), the roast level and notes.
-- **Edit** a batch. Stock is adjusted by the difference only.
-- **Detail batch ↗** shows:
-  - amount used, result, and shrinkage
-  - remaining roast bean and its price
-  - who created the batch, and its stock history
-- **Hapus** returns the green bean to stock and removes the roast bean. This is refused once any of that roast bean has been sold or used.
-
-### Etalase (shop)
-- Shows roast beans that are active, have stock, and have a price. Search and sort them.
-- Add to the cart, change the grams, and save the cart for later.
-- **Bayar** places the order. Stock and price are checked again against the database at that moment, so nobody can buy more than is in stock.
-
-### Riwayat (history)
-- **Mutasi Stok:** every stock movement for both green bean and roast bean.
-  - Search by product, batch code or invoice number.
-  - Filter by in or out (masuk/keluar) and by date range.
-- **Penjualan:** every sale with invoice, customer, products and total.
-
-### Pengguna (users, admin only)
-- **Ubah peran:** change someone's role.
-- **Reset password:** generates a random password and shows it once, so you can give it to the user. **Lupa password?** on the login page only tells users to ask an admin; there is no self-service reset.
-- **Nonaktifkan / Aktifkan:** a deactivated account can't log in, but its data stays.
-- Safety rules:
-  - The last active admin can't be demoted or deactivated.
-  - An admin can't change their own role or deactivate themselves.
-
----
-
-## How stock moves
-
-Every stock change happens in **one database transaction**, together with a row in
-`riwayat_stok`, so stock and history always match.
-
-| Action | Green bean | Roast bean | Also written |
-|---|---|---|---|
-| Add green bean with starting stock | + kg | | history MASUK |
-| Create batch | − kg used | + g result | batch, product, 2 history rows |
-| Edit batch | ± difference | ± difference | history for each difference |
-| Delete batch | + kg back | set to 0 | history rows; batch is hidden, not erased |
-| Bayar (checkout) | | − g sold | sale + line items, history KELUAR with the invoice number |
-
-Prices are stored **per gram** (`harga_per_gram`). The screens show and accept prices per kg.
-
----
-
-## Project structure
-
-```
-SIKOPY/
-├── SIKOPY/                     # Shared app: almost all work happens here
-│   ├── Views/<Fitur>/          # .axaml screens; XxxView pairs with XxxViewModel
-│   ├── ViewModels/<Fitur>/     # One ViewModel per screen (CommunityToolkit.Mvvm)
-│   │                           #   ViewModelBase.cs sits directly in ViewModels/
-│   ├── Models/<Fitur>/         # Plain data classes (+ display text helpers)
-│   ├── Database/<Fitur>/       # SQL access (Npgsql), one repository per feature
-│   │                           #   connection factory + error messages sit directly in Database/
-│   ├── Helpers/                # PasswordHasher (PBKDF2), NumberInput
-│   ├── Behaviors/              # Input filters (numbers only, etc.)
-│   ├── GlobalUsings.cs         # Opens every namespace, so files can use each other's types
-│   └── Styles/Icons.axaml      # Sidebar and button icons
-├── SIKOPY.Desktop/             # Desktop launcher + database.local.json
-├── SIKOPY.Android/ .iOS/ .Browser/   # Other launchers (thin)
-├── database/                   # schema.sql, migrations/, README
-├── docs/                       # ARCHITECTURE.md, CONTRIBUTING.md
-└── Directory.Packages.props    # All NuGet versions in one place
-```
-
-Every file has an Indonesian doc comment (`/// <summary>` in C#, `<!-- -->` at the top of
-each `.axaml`) that explains what it does and why.
-
-Each layer folder has the same feature subfolders: `Autentikasi`, `Utama` (main window,
-sidebar, navigation), `Dashboard`, `BahanBaku`, `BatchRoasting`, `Etalase`, `Riwayat`,
-`Pengguna`. A feature only has the subfolders it needs (e.g. `Riwayat` has no repository; it
-uses `Database/Etalase/SalesRepository`). The namespace always matches the folder, e.g.
-`SIKOPY.ViewModels.Etalase`.
-
-**Navigation** lives in `ViewModels/Utama/MainViewModel.cs`. Its `ShowXxx()` methods
-switch pages, and they check the role before doing so. `Views/Utama/MainView.axaml` is
-the sidebar. Hiding a menu item in the sidebar is not enough: every page must also be
-guarded in `MainViewModel`.
-
----
-
-## Working on the code
-
-| Task | Command |
+| Dokumen | Isi |
 |---|---|
-| Run | `dotnet run --project SIKOPY.Desktop` |
-| Build (must have 0 warnings) | `dotnet build SIKOPY.Desktop` |
-| Avalonia DevTools | Press **F12** in a Debug build |
-
-**Adding a screen:**
-1. Create `ViewModels/<Fitur>/XxxViewModel.cs` (namespace `SIKOPY.ViewModels.<Fitur>`) and
-   `Views/<Fitur>/XxxView.axaml` (namespace `SIKOPY.Views.<Fitur>`). `ViewLocator` pairs them
-   by name, so the feature subfolder must be spelled the same in both. Add any new namespace
-   to `GlobalUsings.cs`.
-2. Add a property and a `ShowXxx()` method in `MainViewModel`, with a role check.
-3. Add the sidebar item in `MainView.axaml`.
-
-**Changing the database:**
-1. Add a new numbered file, such as `database/migrations/004_xxx.sql`.
-2. Make the same change in `database/schema.sql`.
-3. Mention it in your PR, because teammates must run it before they pull.
-
-Never edit a migration that has already been merged.
-
-**Git flow:**
-1. Work on `dev`, or on a feature branch off `dev`.
-2. Open a pull request into `main`.
-3. Use [Conventional Commits](https://www.conventionalcommits.org/) messages (`feat:`, `fix:`, `docs:` …).
-
-More rules are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
-
-### Tech stack
-
-| Area | Technology | Version |
-|---|---|---|
-| Runtime | .NET | 10.0 |
-| UI | Avalonia UI (Fluent theme) | 12.1.4 |
-| MVVM | CommunityToolkit.Mvvm | 8.4.2 |
-| Database | PostgreSQL + Npgsql | PG 13+ |
-| Package versions | NuGet Central Package Management (`Directory.Packages.props`) | — |
+| [docs/PANDUAN-DEVELOPER.md](docs/PANDUAN-DEVELOPER.md) | Panduan teknis lengkap: setup, struktur kode, alur stok, cara menambah fitur |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Penjelasan arsitektur dan MVVM |
+| [database/README.md](database/README.md) | Setup database, migrasi, tabel |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Aturan kerja tim: Git, commit, penulisan kode |
+| [docs/AUDIT.md](docs/AUDIT.md) | Hasil audit kode dan daftar perbaikan |
+| [docs/screenshots/](docs/screenshots/) | Screenshot setiap halaman per peran |
 
 ---
-
-## Other platforms
-
-You only need this to build mobile or browser targets.
-
-```bash
-dotnet workload install android ios     # + wasm-tools for Browser
-```
-
-| Platform | Command | Notes |
-|---|---|---|
-| Browser | `dotnet run --project SIKOPY.Browser` | `https://localhost:7169` |
-| Android | `dotnet build SIKOPY.Android -t:Run -f net10.0-android` | Needs **JDK 21** (newer JDKs fail with `XA0030`) and Android SDK platform **36** exactly |
-| iOS | `dotnet build SIKOPY.iOS -t:Run -f net10.0-ios` | macOS only, needs Xcode: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`, `sudo xcodebuild -license accept`, then `xcodebuild -downloadPlatform iOS` for the simulator |
-
-To install the Android SDK platform 36 that the build needs, run this. Adjust both paths for your machine.
-
-```bash
-dotnet build SIKOPY.Android/SIKOPY.Android.csproj -t:InstallAndroidDependencies -f net10.0-android \
-  "-p:AndroidSdkDirectory=$HOME/Library/Android/sdk" \
-  "-p:JavaSdkDirectory=/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
-  -p:AcceptAndroidSDKLicenses=true
-```
-
-The database connection file only exists for Desktop. Mobile and Browser builds
-cannot reach a local PostgreSQL server as they are now.
-
----
-
-## Known limits
-
-- **Roles are only enforced by the app.** Every copy of the app connects straight to
-  PostgreSQL with full rights. Anyone with the connection string can change the data.
-  Fixing that needs a server/API in between, or separate database roles.
-- Role changes and deactivations apply at the user's **next login**. Someone who is
-  already logged in keeps their access until they log out.
-- After a password reset, the user is not forced to choose a new password. There is
-  also no screen to change your own password.
-- The Etalase cart is saved **per computer**, not per account
-  (`<LocalAppData>/SIKOPY/shop_cart.json`).
-- In Bahan Baku, the green bean **⋯** menu items **Tambah stok masuk** and
-  **Nonaktifkan** are commented out in `RawMaterialsView.axaml`. Their code still works,
-  but no button reaches it, so green bean stock can only be set when the bean is
-  first added. Editing a bean uses the ✏️ button.
-- There are no automated tests yet.
-
----
-
-## More documentation
-
-| Document | Contents |
-|---|---|
-| [database/README.md](database/README.md) | Database setup, migrations, connection, troubleshooting |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the app is structured, MVVM basics, startup flow, adding screens |
-| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Git workflow, commit messages, coding conventions |

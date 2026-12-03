@@ -1,6 +1,8 @@
-### Commit messages
+# Panduan Kontribusi
 
-Use [Conventional Commits](https://www.conventionalcommits.org/):
+### Pesan commit
+
+Pakai format [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
 feat: add login screen
@@ -10,40 +12,41 @@ refactor: extract navigation into service
 chore: bump Avalonia to 12.1.5
 ```
 
-## Coding conventions
+## Aturan penulisan kode
 
 ### C#
-- Follow standard .NET naming: `PascalCase` for types, methods and properties, `_camelCase` for private fields, `camelCase` for locals and parameters.
-- One public type per file, with the file named after the type.
-- Use file-scoped namespaces (`namespace SIKOPY.ViewModels.Etalase;`). The namespace matches the folder: `SIKOPY.<Layer>.<Fitur>`, e.g. `SIKOPY.Database.Etalase`.
-- Nullable reference types are **enabled**. Don't silence warnings with `!` unless you're certain.
-- Use `async`/`await` for I/O and never block with `.Result` / `.Wait()` on the UI thread.
+- Ikuti penamaan standar .NET: `PascalCase` untuk tipe, method dan properti, `_camelCase` untuk field private, `camelCase` untuk variabel lokal dan parameter.
+- Satu tipe public per file, dan nama file sama dengan nama tipenya.
+- Pakai file-scoped namespace (`namespace SIKOPY.ViewModels.Etalase;`). Namespace sama dengan folder: `SIKOPY.<Layer>.<Fitur>`, mis. `SIKOPY.Database.Etalase`.
+- Setiap class dan method diberi komentar `/// <summary>` berbahasa Indonesia: apa yang dilakukan dan tujuannya.
+- Nullable reference types **aktif**. Jangan membungkam warning dengan `!` kecuali kamu yakin.
+- Pakai `async`/`await` untuk I/O dan jangan pernah memblokir dengan `.Result` / `.Wait()` di UI thread.
 
-### Where code goes
-- Features, UI and logic go in **`SIKOPY/`** (shared).
-- Native platform APIs go in the platform project, behind an interface defined in `SIKOPY/`.
-- Don't put feature code in `SIKOPY.Desktop`, `.Android`, `.iOS` or `.Browser`.
+### Letak kode
+- Fitur, UI dan logika ditulis di **`SIKOPY/`** (bersama).
+- API native platform ditulis di project platformnya, di balik interface yang didefinisikan di `SIKOPY/`.
+- Jangan menaruh kode fitur di `SIKOPY.Desktop`, `.Android`, `.iOS` atau `.Browser`.
 
-## Dependencies
+## Dependency
 
-- Add a package version to **`Directory.Packages.props`** first, then reference it in the `.csproj` **without** `Version`.
-- Keep all `Avalonia.*` packages on the **same version**.
-- Explain in the PR why the new dependency is needed.
+- Tambahkan versi package di **`Directory.Packages.props`** dulu, lalu referensikan di `.csproj` **tanpa** `Version`.
+- Semua package `Avalonia.*` harus di **versi yang sama**.
+- Jelaskan di PR kenapa dependency baru itu dibutuhkan.
 
-## Never commit
+## Jangan pernah di-commit
 
-- `bin/`, `obj/`, `.idea/`, `*.user` (already covered by `.gitignore`)
-- API keys, passwords, signing keys (`*.keystore`, `*.p12`, provisioning profiles)
-- Machine-specific paths in `.csproj` files (for example your local JDK path). Configure those in your IDE instead.
+- `bin/`, `obj/`, `.idea/`, `*.user` (sudah diatur di `.gitignore`)
+- API key, password, signing key (`*.keystore`, `*.p12`, provisioning profile)
+- Path khusus komputer sendiri di file `.csproj` (misalnya path JDK lokal). Atur itu di IDE saja.
 
-## Troubleshooting
+## Pemecahan masalah
 
-| Error | Cause | Fix |
+| Error | Penyebab | Solusi |
 |---|---|---|
-| `XA0030: Building with JDK version 26... is not supported` | Wrong JDK | Use JDK 21 (see [Other platforms](../README.md#other-platforms)) |
-| `XA5207: Could not find android.jar for API level 36` | Missing SDK platform | Run the `InstallAndroidDependencies` command in [Other platforms](../README.md#other-platforms) |
-| `Could not find a valid Xcode developer path` | `xcode-select` points at the Command Line Tools | `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` |
-| `You have not agreed to the Xcode license agreements` | License not accepted | `sudo xcodebuild -license accept` |
-| `SupportedOSPlatformVersion ... lower than the minimum` | iOS min version too low for the SDK | Keep `SupportedOSPlatformVersion` in `SIKOPY.iOS.csproj` and `MinimumOSVersion` in `Info.plist` **equal** and ≥ 15.0 |
-| Browser build warning: `NativeFileReference is not empty...` | SkiaSharp native libs not relinked | Harmless, so you can ignore it |
-| IDE shows red errors in Android/iOS projects but you haven't changed code | The IDE couldn't restore/build that target (usually one of the setup problems above) | Fix the setup, then **Reload All Projects** or **File → Invalidate Caches** |
+| `XA0030: Building with JDK version 26... is not supported` | Versi JDK salah | Pakai JDK 21 (lihat [Platform lain](PANDUAN-DEVELOPER.md#platform-lain)) |
+| `XA5207: Could not find android.jar for API level 36` | SDK platform belum ada | Jalankan perintah `InstallAndroidDependencies` di [Platform lain](PANDUAN-DEVELOPER.md#platform-lain) |
+| `Could not find a valid Xcode developer path` | `xcode-select` mengarah ke Command Line Tools | `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` |
+| `You have not agreed to the Xcode license agreements` | Lisensi belum disetujui | `sudo xcodebuild -license accept` |
+| `SupportedOSPlatformVersion ... lower than the minimum` | Versi minimum iOS terlalu rendah untuk SDK | Samakan `SupportedOSPlatformVersion` di `SIKOPY.iOS.csproj` dan `MinimumOSVersion` di `Info.plist`, dan minimal 15.0 |
+| Warning build Browser: `NativeFileReference is not empty...` | Library native SkiaSharp tidak di-relink | Tidak berbahaya, boleh diabaikan |
+| IDE menampilkan error merah di project Android/iOS padahal kode tidak diubah | IDE gagal restore/build target itu (biasanya salah satu masalah setup di atas) | Perbaiki setup-nya, lalu **Reload All Projects** atau **File → Invalidate Caches** |

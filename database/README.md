@@ -1,33 +1,33 @@
 # Database
 
-SIKOPY stores everything in PostgreSQL (version 13 or newer). This page covers:
-- setting up a new database
-- updating one you already have
-- connecting the app to it
-- fixing common problems
+SIKOPY menyimpan semua data di PostgreSQL (versi 13 atau lebih baru). Halaman ini membahas:
+- membuat database baru
+- memperbarui database yang sudah ada
+- menghubungkan aplikasi ke database
+- mengatasi masalah yang sering muncul
 
-The examples use the database name **`sikopy`**. PostgreSQL treats `Sikopy` and
-`sikopy` as **different databases**, so use the same name everywhere. That includes
-your `database.local.json`.
-
----
-
-## Contents
-
-1. [New database](#new-database)
-2. [Updating an existing database](#updating-an-existing-database)
-3. [Connecting the app](#connecting-the-app)
-4. [First admin account](#first-admin-account)
-5. [Tables](#tables)
-6. [Changing the schema](#changing-the-schema)
-7. [Troubleshooting](#troubleshooting)
+Contoh di sini memakai nama database **`sikopy`**. PostgreSQL menganggap `Sikopy` dan
+`sikopy` sebagai **database yang berbeda**, jadi pakai nama yang sama di semua tempat,
+termasuk di `database.local.json`.
 
 ---
 
-## New database
+## Daftar isi
 
-`database/schema.sql` always holds the **complete, current** schema, including every
-migration. On a new, empty database you only run this one file.
+1. [Database baru](#database-baru)
+2. [Memperbarui database yang sudah ada](#memperbarui-database-yang-sudah-ada)
+3. [Menghubungkan aplikasi](#menghubungkan-aplikasi)
+4. [Akun admin pertama](#akun-admin-pertama)
+5. [Tabel](#tabel)
+6. [Mengubah skema](#mengubah-skema)
+7. [Pemecahan masalah](#pemecahan-masalah)
+
+---
+
+## Database baru
+
+`database/schema.sql` selalu berisi skema **lengkap dan terbaru**, termasuk semua
+migrasi. Untuk database baru yang masih kosong, cukup jalankan satu file ini.
 
 ### Command line
 
@@ -38,58 +38,58 @@ psql -U postgres -d sikopy -f database/schema.sql
 
 ### pgAdmin
 
-1. Right-click **Databases → Create → Database…**, name it `sikopy`, then **Save**.
-2. Right-click `sikopy` and choose **Query Tool**.
-3. **File → Open File**, then choose `database/schema.sql`.
-4. Press **F5** to run it.
-5. Right-click `sikopy` and choose **Refresh**. You should see 9 tables under
+1. Klik kanan **Databases → Create → Database…**, beri nama `sikopy`, lalu **Save**.
+2. Klik kanan `sikopy` dan pilih **Query Tool**.
+3. **File → Open File**, lalu pilih `database/schema.sql`.
+4. Tekan **F5** untuk menjalankannya.
+5. Klik kanan `sikopy` dan pilih **Refresh**. Harus ada 9 tabel di
    **Schemas → public → Tables**.
 
 ### TablePlus
 
-Connect, select the `sikopy` database, open `database/schema.sql` in a new query, and run the whole file.
+Hubungkan, pilih database `sikopy`, buka `database/schema.sql` di query baru, lalu jalankan seluruh isinya.
 
 ---
 
-## Updating an existing database
+## Memperbarui database yang sudah ada
 
-If your database was created earlier, **don't run `schema.sql` again**, because the
-tables already exist. Run only the migrations you don't have yet, in number order:
+Kalau database-mu dibuat sebelumnya, **jangan jalankan `schema.sql` lagi**, karena
+tabelnya sudah ada. Jalankan hanya migrasi yang belum ada, urut sesuai nomor:
 
-| Migration | Adds | You need it if… |
+| Migrasi | Menambahkan | Kamu perlu ini jika… |
 |---|---|---|
-| `001_initial_schema.sql` | All tables | Never; `schema.sql` already covers it |
-| `002_raw_material_constraints.sql` | Stock/price can't be negative; history rows must be valid | Bahan Baku shows constraint errors |
-| `003_user_active_flag.sql` | `pengguna.is_aktif`, used to deactivate accounts | Login fails with "Struktur database belum sesuai" |
+| `001_initial_schema.sql` | Semua tabel | Tidak pernah; sudah tercakup di `schema.sql` |
+| `002_raw_material_constraints.sql` | Stok/harga tidak boleh negatif; baris riwayat harus valid | Bahan Baku menampilkan error constraint |
+| `003_user_active_flag.sql` | `pengguna.is_aktif`, dipakai untuk menonaktifkan akun | Login gagal dengan pesan "Struktur database belum sesuai" |
 
 ```bash
 psql -U postgres -d sikopy -f database/migrations/003_user_active_flag.sql
 ```
 
-How to check what your database already has:
+Cara mengecek apa yang sudah ada di database-mu:
 
 ```sql
--- 002 is applied if this returns 4 rows
+-- 002 sudah dijalankan jika query ini menghasilkan 4 baris
 SELECT conname FROM pg_constraint WHERE conname LIKE 'ck_%';
 
--- 003 is applied if this returns 1 row
+-- 003 sudah dijalankan jika query ini menghasilkan 1 baris
 SELECT column_name FROM information_schema.columns
 WHERE table_name = 'pengguna' AND column_name = 'is_aktif';
 ```
 
-> When you pull and see a new file in `database/migrations/`, run it before you
-> start the app.
+> Setiap kali pull dan ada file baru di `database/migrations/`, jalankan file itu sebelum
+> membuka aplikasi.
 
 ---
 
-## Connecting the app
+## Menghubungkan aplikasi
 
-The app looks for the connection string in this order:
+Aplikasi mencari connection string dengan urutan ini:
 
-1. the environment variable `SIKOPY_DATABASE_CONNECTION_STRING`;
-2. the file `SIKOPY.Desktop/database.local.json`.
+1. variabel lingkungan `SIKOPY_DATABASE_CONNECTION_STRING`;
+2. file `SIKOPY.Desktop/database.local.json`.
 
-### Recommended: the local file
+### Disarankan: file lokal
 
 ```bash
 cp SIKOPY.Desktop/database.local.example.json SIKOPY.Desktop/database.local.json
@@ -97,92 +97,92 @@ cp SIKOPY.Desktop/database.local.example.json SIKOPY.Desktop/database.local.json
 
 ```json
 {
-  "ConnectionString": "Host=localhost;Port=5432;Database=sikopy;Username=postgres;Password=your_password"
+  "ConnectionString": "Host=localhost;Port=5432;Database=sikopy;Username=postgres;Password=password_kamu"
 }
 ```
 
-- Leave out `Password=...` if your local server doesn't ask for one.
-- The file is in `.gitignore`, so your password is never committed.
-- It is copied next to the app at build time. After you edit it, run or build again.
+- Hapus `Password=...` kalau server lokalmu tidak meminta password.
+- File ini ada di `.gitignore`, jadi password-mu tidak pernah ikut di-commit.
+- File ini disalin ke samping aplikasi saat build. Setelah mengubahnya, jalankan atau build ulang.
 
-### Alternative: environment variable
+### Alternatif: variabel lingkungan
 
-This overrides the file, but only in the terminal or IDE run configuration where you set it.
+Ini mengalahkan isi file, tapi hanya di terminal atau konfigurasi run IDE tempat kamu mengaturnya.
 
 ```bash
 # macOS / Linux
-export SIKOPY_DATABASE_CONNECTION_STRING='Host=localhost;Port=5432;Database=sikopy;Username=postgres;Password=your_password'
+export SIKOPY_DATABASE_CONNECTION_STRING='Host=localhost;Port=5432;Database=sikopy;Username=postgres;Password=password_kamu'
 ```
 
 ```powershell
 # Windows PowerShell
-$env:SIKOPY_DATABASE_CONNECTION_STRING = "Host=localhost;Port=5432;Database=sikopy;Username=postgres;Password=your_password"
+$env:SIKOPY_DATABASE_CONNECTION_STRING = "Host=localhost;Port=5432;Database=sikopy;Username=postgres;Password=password_kamu"
 ```
 
-In Rider, add it under **Run → Edit Configurations… → SIKOPY.Desktop → Environment variables**.
+Di Rider, tambahkan di **Run → Edit Configurations… → SIKOPY.Desktop → Environment variables**.
 
 ---
 
-## First admin account
+## Akun admin pertama
 
-New accounts made on the **Daftar** page get the role `Pelanggan` (customer).
-To get the first admin, register in the app, then run:
+Akun baru yang dibuat di halaman **Daftar** mendapat peran `Pelanggan`.
+Untuk membuat admin pertama, daftar di aplikasi, lalu jalankan:
 
 ```sql
-UPDATE pengguna SET peran = 'Admin' WHERE nama_pengguna = 'your_username';
+UPDATE pengguna SET peran = 'Admin' WHERE nama_pengguna = 'username_kamu';
 ```
 
-After that, manage everyone else from the **Pengguna** page in the app:
-change roles, reset passwords, deactivate accounts. The roles are `Pelanggan`,
-`Staf` and `Admin`.
+Setelah itu, kelola akun lain dari halaman **Pengguna** di aplikasi:
+ubah peran, reset password, nonaktifkan akun. Perannya adalah `Pelanggan`,
+`Staf` dan `Admin`.
 
-Locked out, for example because the only admin forgot their password? Make another
-account an admin with the SQL above, then reset the password from **Pengguna**.
+Terkunci, misalnya karena satu-satunya admin lupa password? Jadikan akun lain admin
+dengan SQL di atas, lalu reset password-nya dari **Pengguna**.
 
 ---
 
-## Tables
+## Tabel
 
-| Table | Holds |
+| Tabel | Isi |
 |---|---|
-| `pengguna` | Accounts: username, password hash, name, role (`peran`), `is_aktif` |
-| `jenis_biji_kopi_mentah` | Green bean types (filled automatically from the form) |
-| `metode_proses` | Processing methods (filled automatically from the form) |
-| `biji_kopi_mentah` | Green beans: origin, stock in **kg**, price per kg |
-| `batch_roasting` | Roasting batches: green bean used (**g**), result (**g**), level, date |
-| `biji_kopi_roasted` | Roast bean products, one per batch: stock in **g**, `harga_per_gram` |
-| `riwayat_stok` | Every stock movement (MASUK/KELUAR). `referensi` = batch code or invoice number |
-| `penjualan` | Sales: invoice number, buyer, total |
-| `detail_penjualan` | Sale lines: product, grams, price per gram, subtotal |
+| `pengguna` | Akun: username, hash password, nama, peran (`peran`), `is_aktif` |
+| `jenis_biji_kopi_mentah` | Jenis green bean (terisi otomatis dari form) |
+| `metode_proses` | Metode proses (terisi otomatis dari form) |
+| `biji_kopi_mentah` | Green bean: asal, stok dalam **kg**, harga per kg |
+| `batch_roasting` | Batch roasting: green bean dipakai (**g**), hasil (**g**), level, tanggal |
+| `biji_kopi_roasted` | Produk roast bean, satu per batch: stok dalam **g**, `harga_per_gram` |
+| `riwayat_stok` | Setiap perubahan stok (MASUK/KELUAR). `referensi` = kode batch atau nomor invoice |
+| `penjualan` | Penjualan: nomor invoice, pembeli, total |
+| `detail_penjualan` | Baris penjualan: produk, gram, harga per gram, subtotal |
 
-Nothing that has history is hard-deleted. Batches, products and accounts are hidden
-with `is_aktif = FALSE` instead. The one exception is **Hapus permanen** on a green
-bean, which is only allowed when no batch has used it.
-
----
-
-## Changing the schema
-
-1. Add a new numbered file: `database/migrations/004_short_name.sql`. Wrap it in
-   `BEGIN; … COMMIT;`, and use `IF NOT EXISTS` where you can, so it is safe to run twice.
-2. Make the same change in `database/schema.sql`, so new databases get it too.
-3. Add a row to the table in [Updating an existing database](#updating-an-existing-database).
-4. Say in your PR that teammates must run the migration.
-
-Never edit a migration that is already merged. Write a new one instead.
+Data yang punya riwayat tidak pernah dihapus permanen. Batch, produk dan akun
+disembunyikan dengan `is_aktif = FALSE`. Satu-satunya pengecualian adalah **Hapus permanen**
+pada green bean, yang hanya diizinkan bila belum ada batch yang memakainya.
 
 ---
 
-## Troubleshooting
+## Mengubah skema
 
-| Message | Fix |
+1. Tambahkan file bernomor baru: `database/migrations/004_nama_singkat.sql`. Bungkus dengan
+   `BEGIN; … COMMIT;`, dan pakai `IF NOT EXISTS` bila bisa, supaya aman dijalankan dua kali.
+2. Lakukan perubahan yang sama di `database/schema.sql`, supaya database baru juga mendapatkannya.
+3. Tambahkan satu baris di tabel [Memperbarui database yang sudah ada](#memperbarui-database-yang-sudah-ada).
+4. Tulis di PR bahwa teman tim harus menjalankan migrasinya.
+
+Jangan pernah mengubah migrasi yang sudah di-merge. Buat migrasi baru.
+
+---
+
+## Pemecahan masalah
+
+| Pesan | Solusi |
 |---|---|
-| "Koneksi database belum diatur" | Create `SIKOPY.Desktop/database.local.json` ([Connecting the app](#connecting-the-app)) |
-| "Database tidak ditemukan" | The name in your connection string doesn't match. Check `sikopy` vs `Sikopy` |
-| "Login ke database gagal" | Wrong username or password in the connection string |
-| "Struktur database belum sesuai" | A migration is missing. See [Updating an existing database](#updating-an-existing-database) |
-| "Tidak dapat terhubung ke database" | PostgreSQL isn't running, or the host/port is wrong |
-| `current transaction is aborted` while importing | Only the **first** error matters. Usually the tables already exist. On an empty dev database, drop it, recreate it, and import again |
+| "Koneksi database belum diatur" | Buat `SIKOPY.Desktop/database.local.json` ([Menghubungkan aplikasi](#menghubungkan-aplikasi)) |
+| "Database tidak ditemukan" | Nama di connection string tidak cocok. Cek `sikopy` vs `Sikopy` |
+| "Login ke database gagal" | Username atau password di connection string salah |
+| "Struktur database belum sesuai" | Ada migrasi yang belum dijalankan. Lihat [Memperbarui database yang sudah ada](#memperbarui-database-yang-sudah-ada) |
+| "Tidak dapat terhubung ke database" | PostgreSQL tidak berjalan, atau host/port salah |
+| `current transaction is aborted` saat import | Yang penting hanya error **pertama**. Biasanya tabelnya sudah ada. Untuk database dev yang kosong, hapus, buat ulang, lalu import lagi |
 
-To reset a local dev database, drop it in pgAdmin (**Delete/Drop**), create it again,
-and run `schema.sql`. **This deletes all its data.**
+Untuk mereset database dev lokal, hapus di pgAdmin (**Delete/Drop**), buat lagi,
+lalu jalankan `schema.sql`. **Ini menghapus semua datanya.**
