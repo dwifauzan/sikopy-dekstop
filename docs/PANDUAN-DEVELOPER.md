@@ -157,10 +157,12 @@ SIKOPY/
 ├── SIKOPY/                     # Aplikasi bersama: hampir semua pekerjaan ada di sini
 │   ├── Views/<Fitur>/          # Layar .axaml; XxxView berpasangan dengan XxxViewModel
 │   ├── ViewModels/<Fitur>/     # Satu ViewModel per layar (CommunityToolkit.Mvvm)
-│   │                           #   ViewModelBase.cs ada langsung di ViewModels/
+│   │                           #   ViewModelBase.cs + PageItem.cs (dipakai bersama) ada langsung di ViewModels/
 │   ├── Models/<Fitur>/         # Kelas data sederhana (+ teks siap tampil)
+│   │                           #   Models/Pengguna: UserAccount (abstract) → Admin/Staff/CustomerAccount
 │   ├── Database/<Fitur>/       # Akses SQL (Npgsql), satu repository per fitur
-│   │                           #   koneksi + pesan error ada langsung di Database/
+│   │                           #   semua repository turunan Database/Koneksi/RepositoryBase
+│   │                           #   Database/Koneksi/: koneksi, RepositoryBase, pesan error
 │   ├── Helpers/                # PasswordHasher (PBKDF2), NumberInput
 │   ├── Behaviors/              # Penyaring input (hanya angka, dll.)
 │   ├── GlobalUsings.cs         # Membuka semua namespace supaya file bisa saling memakai tipe
@@ -177,8 +179,8 @@ bagian atas setiap `.axaml`) yang menjelaskan apa yang dilakukan dan tujuannya.
 
 Setiap folder layer punya subfolder fitur yang sama: `Autentikasi`, `Utama` (jendela utama,
 sidebar, navigasi), `Dashboard`, `BahanBaku`, `BatchRoasting`, `Etalase`, `Riwayat`,
-`Pengguna`. Sebuah fitur hanya punya subfolder yang dibutuhkan (mis. `Riwayat` tidak punya
-repository; ia memakai `Database/Etalase/SalesRepository`). Namespace selalu sama dengan folder,
+`Pengguna`. Sebuah fitur hanya punya subfolder yang dibutuhkan (mis. `Autentikasi` tidak punya
+model; ia memakai `Models/Pengguna/UserAccount`). Namespace selalu sama dengan folder,
 mis. `SIKOPY.ViewModels.Etalase`.
 
 **Navigasi** ada di `ViewModels/Utama/MainViewModel.cs`. Method `ShowXxx()` di sana
@@ -282,6 +284,7 @@ tidak bisa terhubung ke server PostgreSQL lokal.
 | Dokumen | Isi |
 |---|---|
 | [database/README.md](../database/README.md) | Setup database, migrasi, koneksi, pemecahan masalah |
+| [docs/PRESENTASI.md](PRESENTASI.md) | Bahan presentasi: peta MVVM, urutan baca file, konsep OOP, class diagram, alur login |
 | [docs/ARCHITECTURE.md](ARCHITECTURE.md) | Struktur aplikasi, dasar MVVM, alur saat aplikasi dibuka, menambah layar |
 | [docs/CONTRIBUTING.md](CONTRIBUTING.md) | Alur Git, pesan commit, aturan penulisan kode |
 | [docs/AUDIT.md](AUDIT.md) | Daftar bug dan hal yang perlu diperbaiki |

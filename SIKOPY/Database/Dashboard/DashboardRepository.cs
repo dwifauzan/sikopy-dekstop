@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace SIKOPY.Database.Dashboard;
 
 /// <summary>Akses database untuk angka-angka Dashboard.</summary>
-public sealed class DashboardRepository
+public sealed class DashboardRepository : RepositoryBase
 {
     /// <summary>
     /// Menghitung semua angka ringkasan dalam satu query: stok green bean dan roast bean, batch
@@ -15,7 +15,7 @@ public sealed class DashboardRepository
     public async Task<DashboardStats> GetStatsAsync(CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         // Minggu mulai Senin (date_trunc 'week'); susut = 1 - hasil / dipakai, berbobot per gram.
         command.CommandText = """
@@ -79,7 +79,7 @@ public sealed class DashboardRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT nama_biji, stok_kg FROM biji_kopi_mentah

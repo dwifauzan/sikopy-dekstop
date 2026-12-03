@@ -52,7 +52,8 @@ Isi `SIKOPY/`:
 | `Views/<Fitur>/` | Layar (yang dilihat pengguna) |
 | `ViewModels/<Fitur>/` | Data dan aksi di balik setiap layar |
 | `Models/<Fitur>/` | Kelas data sederhana |
-| `Database/<Fitur>/` | Repository (SQL). Kode DB bersama ada langsung di `Database/` |
+| `Database/<Fitur>/` | Repository (SQL), semuanya turunan `RepositoryBase` |
+| `Database/Koneksi/` | Kode DB bersama: koneksi, `RepositoryBase`, pesan error |
 | `Helpers/`, `Behaviors/` | Hash password, membaca angka, penyaring input |
 | `GlobalUsings.cs` | Membuka semua namespace supaya file bisa saling memakai tipe |
 | `Assets/` | Gambar dan ikon |

@@ -12,7 +12,7 @@ namespace SIKOPY.Database.BatchRoasting;
 /// Tujuan: setiap perubahan stok green bean / roast bean dilakukan dalam satu transaksi bersama
 /// catatan riwayat_stok, supaya stok dan riwayat selalu cocok.
 /// </summary>
-public sealed class RoastingRepository
+public sealed class RoastingRepository : RepositoryBase
 {
     /// <summary>Mengambil batch aktif terbaru beserta nama green bean-nya.</summary>
     public async Task<IReadOnlyList<RoastingBatch>> GetBatchesAsync(
@@ -20,7 +20,7 @@ public sealed class RoastingRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT
@@ -80,7 +80,7 @@ public sealed class RoastingRepository
         var batchTime = draft.BatchDate.Date.Add(DateTime.Now.TimeOfDay);
 
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -174,7 +174,7 @@ public sealed class RoastingRepository
         var roastedGram = decimal.Round(draft.RoastedGram, 2);
 
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -348,7 +348,7 @@ public sealed class RoastingRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -483,7 +483,7 @@ public sealed class RoastingRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
 
         string createdBy;
         string code;
@@ -567,7 +567,7 @@ public sealed class RoastingRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT r.id_roasted, b.kode_batch, r.nama_produk, r.stok_gram, r.harga_per_gram
@@ -608,7 +608,7 @@ public sealed class RoastingRepository
             throw new ArgumentOutOfRangeException(nameof(pricePerGram), "Price cannot be negative.");
 
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE biji_kopi_roasted
@@ -686,11 +686,4 @@ public sealed class RoastingRepository
         command.Parameters.AddWithValue(reference);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
-
-    /// <summary>
-    /// Membuat parameter bertipe jelas yang boleh NULL (Npgsql tidak bisa menebak tipe dari
-    /// null).
-    /// </summary>
-    internal static NpgsqlParameter Typed(NpgsqlDbType type, object? value) =>
-        new() { NpgsqlDbType = type, Value = value ?? DBNull.Value };
 }

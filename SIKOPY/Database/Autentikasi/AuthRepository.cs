@@ -6,7 +6,7 @@ using Npgsql;
 namespace SIKOPY.Database.Autentikasi;
 
 /// <summary>Akses database untuk login dan pendaftaran akun (tabel pengguna).</summary>
-public sealed class AuthRepository
+public sealed class AuthRepository : RepositoryBase
 {
     /// <summary>
     /// Mencocokkan username dan password. Mengembalikan data akun bila cocok dan akun masih
@@ -22,7 +22,7 @@ public sealed class AuthRepository
         if (trimmedUsername.Length == 0 || string.IsNullOrEmpty(password))
             return null;
 
-        await using var connection = await PostgresConnectionFactory.OpenAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
             """
             SELECT id_pengguna, nama_pengguna, kata_sandi, nama_lengkap, peran
@@ -41,13 +41,8 @@ public sealed class AuthRepository
         if (!PasswordHasher.Verify(password, passwordHash))
             return null;
 
-        return new UserAccount
-        {
-            Id = reader.GetInt32(0),
-            Username = reader.GetString(1),
-            FullName = reader.GetString(3),
-            Role = reader.GetString(4)
-        };
+        return UserAccount.Create(
+            reader.GetInt32(0), reader.GetString(1), reader.GetString(3), reader.GetString(4));
     }
 
     /// <summary>
@@ -61,7 +56,7 @@ public sealed class AuthRepository
         if (trimmedUsername.Length == 0)
             return false;
 
-        await using var connection = await PostgresConnectionFactory.OpenAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
             """
             SELECT 1
@@ -97,7 +92,7 @@ public sealed class AuthRepository
 
         var passwordHash = PasswordHasher.Hash(password);
 
-        await using var connection = await PostgresConnectionFactory.OpenAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO pengguna (nama_pengguna, kata_sandi, nama_lengkap, peran)
@@ -113,12 +108,7 @@ public sealed class AuthRepository
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
 
-        return new UserAccount
-        {
-            Id = reader.GetInt32(0),
-            Username = reader.GetString(1),
-            FullName = reader.GetString(2),
-            Role = reader.GetString(3)
-        };
+        return UserAccount.Create(
+            reader.GetInt32(0), reader.GetString(1), reader.GetString(2), reader.GetString(3));
     }
 }

@@ -11,7 +11,7 @@ namespace SIKOPY.Database.BahanBaku;
 /// Akses database untuk green bean (biji_kopi_mentah), data master, dan riwayat stok green
 /// bean.
 /// </summary>
-public sealed class RawMaterialRepository
+public sealed class RawMaterialRepository : RepositoryBase
 {
     /// <summary>
     /// Mengambil semua green bean aktif beserta nama jenis dan metode prosesnya, urut nama.
@@ -20,7 +20,7 @@ public sealed class RawMaterialRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT
@@ -100,7 +100,7 @@ public sealed class RawMaterialRepository
                 "Initial stock cannot be negative.");
 
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -152,7 +152,7 @@ public sealed class RawMaterialRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -197,7 +197,7 @@ public sealed class RawMaterialRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE biji_kopi_mentah
@@ -220,7 +220,7 @@ public sealed class RawMaterialRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -287,7 +287,7 @@ public sealed class RawMaterialRepository
                 "Quantity must be greater than zero.");
 
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             cancellationToken);
 
@@ -328,7 +328,7 @@ public sealed class RawMaterialRepository
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT
@@ -376,7 +376,7 @@ public sealed class RawMaterialRepository
         CancellationToken cancellationToken)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
 
@@ -398,11 +398,11 @@ public sealed class RawMaterialRepository
         command.Parameters.AddWithValue(typeId);
         command.Parameters.AddWithValue(processingMethodId);
         command.Parameters.AddWithValue(draft.Name);
-        command.Parameters.Add(Nullable(NpgsqlDbType.Varchar, draft.Origin));
-        command.Parameters.Add(Nullable(NpgsqlDbType.Integer, draft.AltitudeMeters));
-        command.Parameters.Add(Nullable(NpgsqlDbType.Varchar, draft.Quality));
+        command.Parameters.Add(Typed(NpgsqlDbType.Varchar, draft.Origin));
+        command.Parameters.Add(Typed(NpgsqlDbType.Integer, draft.AltitudeMeters));
+        command.Parameters.Add(Typed(NpgsqlDbType.Varchar, draft.Quality));
         command.Parameters.AddWithValue(draft.PricePerKilogram);
-        command.Parameters.Add(Nullable(NpgsqlDbType.Date, draft.HarvestDate));
+        command.Parameters.Add(Typed(NpgsqlDbType.Date, draft.HarvestDate));
     }
 
     /// <summary>
@@ -472,10 +472,6 @@ public sealed class RawMaterialRepository
         return (int)(await insertCommand.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    /// <summary>Membuat parameter bertipe yang boleh berisi NULL.</summary>
-    private static NpgsqlParameter Nullable(NpgsqlDbType type, object? value) =>
-        new() { NpgsqlDbType = type, Value = value ?? DBNull.Value };
-
     /// <summary>
     /// Mencatat satu baris riwayat MASUK (kg) untuk green bean, di dalam transaksi yang sedang
     /// berjalan.
@@ -498,7 +494,7 @@ public sealed class RawMaterialRepository
             """;
         historyCommand.Parameters.AddWithValue(rawMaterialId);
         historyCommand.Parameters.AddWithValue(quantityKilograms);
-        historyCommand.Parameters.Add(Nullable(NpgsqlDbType.Varchar, reference));
+        historyCommand.Parameters.Add(Typed(NpgsqlDbType.Varchar, reference));
         await historyCommand.ExecuteNonQueryAsync(cancellationToken);
     }
 }

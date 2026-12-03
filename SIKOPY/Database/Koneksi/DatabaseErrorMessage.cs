@@ -2,7 +2,7 @@ using System;
 using System.Net.Sockets;
 using Npgsql;
 
-namespace SIKOPY.Database;
+namespace SIKOPY.Database.Koneksi;
 
 /// <summary>
 /// Penerjemah error database menjadi pesan singkat berbahasa Indonesia.

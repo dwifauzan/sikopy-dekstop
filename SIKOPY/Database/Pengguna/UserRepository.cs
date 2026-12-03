@@ -12,14 +12,14 @@ namespace SIKOPY.Database.Pengguna;
 /// Akses database untuk halaman Pengguna (khusus admin): daftar akun, ubah peran,
 /// aktif/nonaktif, dan reset password.
 /// </summary>
-public sealed class UserRepository
+public sealed class UserRepository : RepositoryBase
 {
     /// <summary>Mengambil semua akun, yang aktif lebih dulu, urut nama.</summary>
     public async Task<IReadOnlyList<UserAccount>> GetUsersAsync(
         CancellationToken cancellationToken = default)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT id_pengguna, nama_pengguna, nama_lengkap, peran, is_aktif
@@ -31,14 +31,9 @@ public sealed class UserRepository
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
-            users.Add(new UserAccount
-            {
-                Id = reader.GetInt32(0),
-                Username = reader.GetString(1),
-                FullName = reader.GetString(2),
-                Role = reader.GetString(3),
-                IsActive = reader.GetBoolean(4)
-            });
+            users.Add(UserAccount.Create(
+                reader.GetInt32(0), reader.GetString(1), reader.GetString(2),
+                reader.GetString(3), reader.GetBoolean(4)));
         }
 
         return users;
@@ -79,7 +74,7 @@ public sealed class UserRepository
         var password = "Sikopy-" + RandomNumberGenerator.GetString(alphabet, 12);
 
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = "UPDATE pengguna SET kata_sandi = $2 WHERE id_pengguna = $1;";
         command.Parameters.AddWithValue(userId);
@@ -104,7 +99,7 @@ public sealed class UserRepository
         CancellationToken cancellationToken)
     {
         await using var connection =
-            await PostgresConnectionFactory.OpenAsync(cancellationToken);
+            await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         try
         {

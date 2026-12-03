@@ -1,4 +1,4 @@
-namespace SIKOPY.ViewModels.BahanBaku;
+namespace SIKOPY.ViewModels;
 
 /// <summary>
 /// Satu tombol nomor halaman di bawah tabel green bean; IsCurrent menandai halaman yang sedang

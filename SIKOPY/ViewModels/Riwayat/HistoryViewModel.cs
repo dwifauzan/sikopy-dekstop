@@ -17,6 +17,7 @@ public partial class HistoryViewModel : ViewModelBase
     private static readonly CultureInfo Indonesian = CultureInfo.GetCultureInfo("id-ID");
 
     private readonly SalesRepository _sales = new();
+    private readonly HistoryRepository _history = new();
 
     public ObservableCollection<StockHistoryEntry> StockHistory { get; } = new();
     public ObservableCollection<SaleSummary> Sales { get; } = new();
@@ -55,7 +56,7 @@ public partial class HistoryViewModel : ViewModelBase
         StatusMessage = null;
         try
         {
-            var history = await _sales.GetStockHistoryAsync(
+            var history = await _history.GetStockHistoryAsync(
                 FromDate, ToDate,
                 SelectedDirection == AllDirections ? null : SelectedDirection,
                 SearchText);

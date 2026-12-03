@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SIKOPY.Database;
+namespace SIKOPY.Database.Koneksi;
 
 /// <summary>Pemeriksa kesehatan koneksi database.</summary>
 public static class PostgresHealthCheck

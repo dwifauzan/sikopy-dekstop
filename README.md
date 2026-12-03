@@ -257,6 +257,7 @@ Langkah lengkap dan pemecahan masalah ada di [Panduan Developer](docs/PANDUAN-DE
 
 | Dokumen | Isi |
 |---|---|
+| [docs/PRESENTASI.md](docs/PRESENTASI.md) | Bahan presentasi: peta MVVM, urutan baca file, konsep OOP, class diagram, alur login |
 | [docs/PANDUAN-DEVELOPER.md](docs/PANDUAN-DEVELOPER.md) | Panduan teknis lengkap: setup, struktur kode, alur stok, cara menambah fitur |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Penjelasan arsitektur dan MVVM |
 | [database/README.md](database/README.md) | Setup database, migrasi, tabel |

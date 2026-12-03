@@ -4,7 +4,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:modelsAutentikasi="using:SIKOPY.Models.Autentikasi"
+             xmlns:models="using:SIKOPY.Models.Pengguna"
              xmlns:vm="using:SIKOPY.ViewModels.Pengguna"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -161,7 +161,7 @@
 
                         <ItemsControl ItemsSource="{Binding Users}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="modelsAutentikasi:UserAccount">
+                                <DataTemplate x:DataType="models:UserAccount">
                                     <Border Classes="tableRow">
                                         <Grid ColumnDefinitions="2*,2*,120,110,330">
                                             <TextBlock Grid.Column="0" Classes="cell name" Text="{Binding FullName}" />

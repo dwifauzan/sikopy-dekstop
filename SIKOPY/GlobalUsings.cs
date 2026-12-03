@@ -1,19 +1,20 @@
 // Semua namespace (layer + subfolder fitur) dibuka di sini supaya file bisa saling memakai tipe
 // (mis. ViewModels/Dashboard memakai SaleSummary dari Models/Etalase) tanpa menulis using di tiap file.
 global using SIKOPY.Behaviors;
-global using SIKOPY.Database;
+global using SIKOPY.Database.Koneksi;
 global using SIKOPY.Database.Autentikasi;
 global using SIKOPY.Database.BahanBaku;
 global using SIKOPY.Database.BatchRoasting;
 global using SIKOPY.Database.Dashboard;
 global using SIKOPY.Database.Etalase;
 global using SIKOPY.Database.Pengguna;
+global using SIKOPY.Database.Riwayat;
 global using SIKOPY.Helpers;
-global using SIKOPY.Models.Autentikasi;
 global using SIKOPY.Models.BahanBaku;
 global using SIKOPY.Models.BatchRoasting;
 global using SIKOPY.Models.Dashboard;
 global using SIKOPY.Models.Etalase;
+global using SIKOPY.Models.Pengguna;
 global using SIKOPY.Models.Riwayat;
 global using SIKOPY.ViewModels;
 global using SIKOPY.ViewModels.Autentikasi;

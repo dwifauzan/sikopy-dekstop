@@ -10,6 +10,7 @@
              xmlns:modelsBatchRoasting="using:SIKOPY.Models.BatchRoasting"
              xmlns:modelsRiwayat="using:SIKOPY.Models.Riwayat"
              xmlns:vm="using:SIKOPY.ViewModels.BahanBaku"
+             xmlns:vmShared="using:SIKOPY.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1192" d:DesignHeight="900"
@@ -431,7 +432,7 @@
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:PageItem">
+                                            <DataTemplate x:DataType="vmShared:PageItem">
                                                 <Button Classes="pageButton"
                                                         Classes.current="{Binding IsCurrent}"
                                                         Content="{Binding Number}"

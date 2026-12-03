@@ -115,16 +115,10 @@ menjual melebihi stok. Masalah paling serius adalah cara aplikasi login ke datab
 
 ## Bagus jika ada
 
-### 7. Pembantu yang sama ada dua kali
+### 7. ~~Pembantu yang sama ada dua kali~~ (selesai)
 
-`SIKOPY/Database/BahanBaku/RawMaterialRepository.cs` `Nullable(...)` dan
-`SIKOPY/Database/BatchRoasting/RoastingRepository.cs` `Typed(...)`
-
-- **Apa ini:** Keduanya membuat parameter SQL bertipe yang boleh NULL.
-- **Masalah:** Kodenya sama persis. `SalesRepository` sudah memakai
-  `RoastingRepository.Typed`.
-- **Solusi:** Hapus `Nullable` dan panggil `RoastingRepository.Typed`. Hemat 3 baris.
-- **Jika dilewati:** Tidak ada yang rusak.
+Sudah diperbaiki: `Nullable(...)` dan `Typed(...)` digabung menjadi satu `Typed(...)` di
+`SIKOPY/Database/Koneksi/RepositoryBase.cs`, kelas induk semua repository.
 
 ### Hal kecil yang tidak dibahas
 

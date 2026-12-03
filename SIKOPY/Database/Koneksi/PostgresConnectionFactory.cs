@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Npgsql;
 
-namespace SIKOPY.Database;
+namespace SIKOPY.Database.Koneksi;
 
 /// <summary>
 /// Pembuka koneksi ke PostgreSQL.
